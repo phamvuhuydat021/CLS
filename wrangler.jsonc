@@ -1,0 +1,19 @@
+{
+  // Cấu hình Cloudflare Workers / Pages với Static Assets và Observability chuẩn sản xuất
+  "name": "ai-in-emr",
+  "main": "_worker.js",
+  "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+  // Bí mật GEMINI_API_KEY được cấu hình qua Cloudflare Dashboard (Variables and Secrets)
+  // hoặc lệnh: wrangler secret put GEMINI_API_KEY — tuyệt đối không ghi API key vào file cấu hình.
+}

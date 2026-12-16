@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trích Xuất Cận Lâm Sàng Từ Hình Ảnh — AI in EMR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <path d="M9 15h6"></path>
+            <path d="M12 12v6"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>AI in EMR — Trích Xuất Cận Lâm Sàng</h1>
+          <p class="subtitle">Chuyển nhiều ảnh phiếu xét nghiệm &amp; chẩn đoán hình ảnh thành văn bản chuẩn bệnh án</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="privacy-badge" title="Dữ liệu không lưu trữ trên máy chủ Gemini (store: false)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          Bảo mật y tế (store: false)
+        </span>
+        <button type="button" id="toggleSettingsBtn" class="btn btn-outline btn-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span id="settingsBtnLabel">Tuỳ chọn AI</span>
+          <span id="apiKeyStatusDot" class="status-dot status-ready"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Collapsible AI Settings Panel (Hidden by default on Public Web Mode) -->
+  <section id="settingsPanel" class="settings-panel" hidden>
+    <div class="container">
+      <div class="settings-card">
+        <div class="settings-grid">
+          <div class="form-group">
+            <label for="modelSelect">Mô hình Gemini AI</label>
+            <select id="modelSelect">
+              <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen (Khuyên dùng — Nhanh &amp; chính xác cao)</option>
+              <option value="gemini-4-neon">Gemini 4 Neon (Tốc độ cao, suy luận nâng cao)</option>
+              <option value="gemini-4-carbon">Gemini 4 Carbon (Mạnh nhất — Cho ảnh mờ / phức tạp)</option>
+              <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Siêu nhanh, tiết kiệm)</option>
+            </select>
+            <small class="hint">Sử dụng chế độ phân giải cao (<code>resolution: "high"</code>) để đọc chính xác số và đơn vị.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="apiKeyInput">
+              <span id="apiKeyLabelText">API Key cá nhân (Không bắt buộc trên bản Public)</span>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="help-link">Google AI Studio &nearr;</a>
+            </label>
+            <div class="input-with-action">
+              <input type="password" id="apiKeyInput" placeholder="Để trống để dùng AI tích hợp sẵn trên trang web..." autocomplete="off" />
+              <button type="button" id="toggleKeyVisibilityBtn" class="btn-icon" title="Hiện/Ẩn API Key">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+              <button type="button" id="saveApiKeyBtn" class="btn btn-primary btn-sm">Lưu</button>
+            </div>
+            <small id="apiKeyHintText" class="hint">Trang web public dùng sẵn API Key bảo mật trên máy chủ Cloudflare — người dùng không cần nhập.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container main-grid">
+    <!-- LEFT COLUMN: Image Input & Gallery -->
+    <section class="card input-section">
+      <div class="card-header">
+        <div>
+          <h2>1. Hình ảnh đầu vào</h2>
+          <p class="card-desc">Tải lên nhiều ảnh phiếu xét nghiệm huyết học, sinh hoá, khí máu, siêu âm, CT/MRI</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="loadSampleBtn" class="btn btn-ghost btn-sm" title="Tạo bộ ảnh phiếu xét nghiệm mẫu để thử nghiệm">
+            + Ảnh mẫu thử nghiệm
+          </button>
+          <button type="button" id="clearImagesBtn" class="btn btn-danger-ghost btn-sm" hidden>
+            Xoá tất cả
+          </button>
+        </div>
+      </div>
+
+      <!-- Dropzone -->
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Tải lên hoặc kéo thả nhiều hình ảnh">
+        <input type="file" id="fileInput" accept="image/*" multiple hidden />
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" multiple hidden />
+
+        <div class="dropzone-icon">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </div>
+        <p class="dropzone-title">Kéo &amp; thả nhiều ảnh vào đây hoặc nhấn để chọn file</p>
+        <p class="dropzone-sub">Hỗ trợ <strong>Ctrl + V</strong> để dán trực tiếp ảnh chụp màn hình (Zalo / HIS / PACS)</p>
+        <div class="dropzone-buttons">
+          <button type="button" id="browseFilesBtn" class="btn btn-outline btn-sm">Chọn nhiều ảnh</button>
+          <button type="button" id="cameraBtn" class="btn btn-outline btn-sm">Chụp từ Camera</button>
+        </div>
+      </div>
+
+      <!-- Image Gallery -->
+      <div id="galleryContainer" class="gallery-container" hidden>
+        <div class="gallery-toolbar">
+          <span id="imageCountLabel" class="badge">0 ảnh</span>
+          <span class="hint">Nhấn vào ảnh để phóng to đối chiếu số liệu</span>
+        </div>
+        <div id="imageGrid" class="image-grid"></div>
+      </div>
+
+      <!-- Extract Button -->
+      <div class="action-bar">
+        <button type="button" id="extractBtn" class="btn btn-primary btn-lg btn-block" disabled>
+          <svg id="extractIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span id="extractSpinner" class="spinner" hidden></span>
+          <span id="extractBtnText">Trích xuất dữ liệu cận lâm sàng</span>
+        </button>
+      </div>
+
+      <!-- Schema Reference Accordion -->
+      <details class="schema-details">
+        <summary>Danh mục chỉ số &amp; quy tắc trích xuất tự động</summary>
+        <div class="schema-content">
+          <div class="schema-group">
+            <strong>Mục 1 — Huyết học:</strong>
+            <ul>
+              <li>WBC - NEU (%Neu) - Lympho (%Lym)</li>
+              <li>Hb - Hct</li>
+              <li>PLT - TQ - TCK - INR - Fibrinogen</li>
+            </ul>
+          </div>
+          <div class="schema-group">
+            <strong>Mục 2 — Sinh hoá:</strong>
+            <ul>
+              <li>AST - ALT - Bilirubin TP - Bilirubin TT - Albumin - Protein - NH3</li>
+              <li>Ure - Creatinin</li>
+              <li>troponin T - CKMB - CK - proBNP</li>
+              <li>CRP - PCT - Lactate</li>
+              <li>Khí máu: pH / PaCO2 / PaO2 / HCO3 (BE: ... Kali: ...) =&gt; Kết luận: ... <em>(không kèm đơn vị)</em></li>
+            </ul>
+          </div>
+          <div class="schema-group">
+            <strong>Mục 3 — Chẩn đoán hình ảnh:</strong>
+            <ul>
+              <li>Siêu âm bụng | Siêu âm tim | Siêu âm khác</li>
+              <li>Xquang ngực/bụng/... | CT sọ/ngực/bụng/... | MRI sọ/ngực/lưng/...</li>
+            </ul>
+          </div>
+          <p class="schema-note">
+            * Tự động giữ nguyên <strong>đơn vị</strong> trong ảnh. Mục hoặc gạch đầu dòng nào không có dữ liệu sẽ tự động ẩn hoàn toàn.
+          </p>
+        </div>
+      </details>
+    </section>
+
+    <!-- RIGHT COLUMN: Extracted Text Output -->
+    <section class="card output-section">
+      <div class="card-header">
+        <div>
+          <h2>2. Kết quả trích xuất (Text)</h2>
+          <p class="card-desc">Có thể chỉnh sửa trực tiếp trước khi sao chép vào bệnh án điện tử</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="previewDemoOutputBtn" class="btn btn-ghost btn-sm" title="Xem thử định dạng đầu ra mẫu">
+            Xem định dạng mẫu
+          </button>
+        </div>
+      </div>
+
+      <!-- Format Controls -->
+      <div class="format-toolbar">
+        <div class="format-options">
+          <label class="inline-select">
+            <span>Tiêu đề mục:</span>
+            <select id="headingStyleSelect">
+              <option value="clean" selected>Huyết học:</option>
+              <option value="muc">Mục 1: Huyết học:</option>
+              <option value="numbered">1. Huyết học:</option>
+            </select>
+          </label>
+          <label class="inline-select">
+            <span>Gạch đầu dòng:</span>
+            <select id="bulletStyleSelect">
+              <option value="- " selected>- (Dấu gạch ngang)</option>
+              <option value="+ ">+ (Dấu cộng)</option>
+              <option value="• ">• (Chấm tròn)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="output-actions">
+          <button type="button" id="copyBtn" class="btn btn-primary btn-sm" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyBtnText">Sao chép Text</span>
+          </button>
+          <button type="button" id="downloadTxtBtn" class="btn btn-outline btn-sm" disabled>
+            Tải .txt
+          </button>
+        </div>
+      </div>
+
+      <!-- Alert / Error Banner -->
+      <div id="alertBox" class="alert" hidden></div>
+
+      <!-- Result Stats -->
+      <div id="statsBar" class="stats-bar" hidden>
+        <span id="statDetected" class="stat-pill"></span>
+        <span id="statTime" class="stat-pill"></span>
+        <span id="statTokens" class="stat-pill"></span>
+      </div>
+
+      <!-- Textarea Output -->
+      <div class="output-wrapper">
+        <textarea
+          id="outputTextarea"
+          class="output-textarea"
+          placeholder="Kết quả trích xuất sẽ hiển thị tại đây theo đúng cấu trúc đề mục và gạch đầu dòng...&#10;&#10;Mẹo: Tải nhiều ảnh lên bên trái (hoặc bấm Ctrl + V để dán ảnh) rồi nhấn 'Trích xuất dữ liệu cận lâm sàng'."
+          spellcheck="false"
+        ></textarea>
+      </div>
+
+      <!-- Structured Visual Preview -->
+      <div id="visualPreviewContainer" class="visual-preview" hidden>
+        <div class="visual-preview-header">
+          <span>Bản xem nhanh theo nhóm đề mục</span>
+        </div>
+        <div id="visualPreviewContent" class="visual-preview-content"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Image Lightbox Modal for Doctor Verification -->
+  <div id="lightboxModal" class="lightbox-modal" hidden>
+    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+    <div class="lightbox-content">
+      <div class="lightbox-topbar">
+        <span id="lightboxTitle" class="lightbox-title">Xem ảnh</span>
+        <div class="lightbox-controls">
+          <button type="button" id="prevImgBtn" class="btn btn-outline btn-sm">&larr; Ảnh trước</button>
+          <button type="button" id="nextImgBtn" class="btn btn-outline btn-sm">Ảnh sau &rarr;</button>
+          <button type="button" id="closeLightboxBtn" class="btn btn-outline btn-sm">Đóng (Esc)</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" src="" alt="Chi tiết phiếu xét nghiệm" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
