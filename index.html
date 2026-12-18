@@ -91,7 +91,7 @@
       <div class="card-header">
         <div>
           <h2>1. Hình ảnh đầu vào</h2>
-          <p class="card-desc">Tải lên nhiều ảnh phiếu xét nghiệm huyết học, sinh hoá, khí máu, siêu âm, CT/MRI</p>
+          <p class="card-desc">Tải lên nhiều ảnh phiếu xét nghiệm huyết học, sinh hoá, khí máu, vi sinh, siêu âm, Xquang, CT/MRI</p>
         </div>
         <div class="header-actions">
           <button type="button" id="loadSampleBtn" class="btn btn-ghost btn-sm" title="Tạo bộ ảnh phiếu xét nghiệm mẫu để thử nghiệm">
@@ -160,20 +160,36 @@
             <ul>
               <li>AST - ALT - Bilirubin TP - Bilirubin TT - Albumin - Protein - NH3</li>
               <li>Ure - Creatinin</li>
+              <li>Glucose - Na - K - Cl - Ca</li>
               <li>troponin T - CKMB - CK - proBNP</li>
               <li>CRP - PCT - Lactate</li>
-              <li>Khí máu: pH / PaCO2 / PaO2 / HCO3 (BE: ... Kali: ...) =&gt; Kết luận: ... <em>(không kèm đơn vị)</em></li>
+              <li>Khí máu: pH / PaCO2 / PaO2 / HCO3 (BE: ... Kali: ...) <em>(không kèm đơn vị)</em></li>
             </ul>
           </div>
           <div class="schema-group">
-            <strong>Mục 3 — Chẩn đoán hình ảnh:</strong>
+            <strong>Mục 3 — Chẩn đoán hình ảnh (tách từng dòng, tô đậm đề mục):</strong>
             <ul>
-              <li>Siêu âm bụng | Siêu âm tim | Siêu âm khác</li>
-              <li>Xquang ngực/bụng/... | CT sọ/ngực/bụng/... | MRI sọ/ngực/lưng/...</li>
+              <li><strong>Xquang ngực/bụng:</strong> ...</li>
+              <li><strong>Siêu âm bụng:</strong> ... | <strong>Siêu âm tim:</strong> ... | <strong>Siêu âm khác:</strong> ...</li>
+              <li><strong>CT sọ não/ngực/bụng:</strong> ... | <strong>MRI sọ não/cột sống/ngực/bụng:</strong> ...</li>
+            </ul>
+          </div>
+          <div class="schema-group">
+            <strong>Mục 4 — Vi sinh (tách từng dòng):</strong>
+            <ul>
+              <li>NS1</li>
+              <li>IgM/IgG Dengue</li>
+              <li>Influenza A/B</li>
+            </ul>
+          </div>
+          <div class="schema-group">
+            <strong>Mục 5 — Tổng phân tích nước tiểu (TPTNT):</strong>
+            <ul>
+              <li>Glucose - Ceton - Bạch cầu - Nitrit - Hồng cầu - Protein</li>
             </ul>
           </div>
           <p class="schema-note">
-            * Tự động giữ nguyên <strong>đơn vị</strong> trong ảnh. Mục hoặc gạch đầu dòng nào không có dữ liệu sẽ tự động ẩn hoàn toàn.
+            * Tự động giữ nguyên <strong>đơn vị</strong> trong ảnh (trừ Khí máu) và <strong>in đậm màu đen tên xét nghiệm + số bất thường</strong> (không in đậm đơn vị). Mục hoặc dòng không có dữ liệu sẽ tự động ẩn.
           </p>
         </div>
       </details>
@@ -196,6 +212,14 @@
       <!-- Format Controls -->
       <div class="format-toolbar">
         <div class="format-options">
+          <label class="inline-select">
+            <span>Chế độ:</span>
+            <select id="outputModeSelect">
+              <option value="rich" selected>Có tô đậm (Dán Word / EMR)</option>
+              <option value="markdown">Markdown (**tô đậm**)</option>
+              <option value="plain">Văn bản thuần</option>
+            </select>
+          </label>
           <label class="inline-select">
             <span>Tiêu đề mục:</span>
             <select id="headingStyleSelect">
@@ -220,7 +244,7 @@
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
             </svg>
-            <span id="copyBtnText">Sao chép Text</span>
+            <span id="copyBtnText">Sao chép</span>
           </button>
           <button type="button" id="downloadTxtBtn" class="btn btn-outline btn-sm" disabled>
             Tải .txt
@@ -234,26 +258,41 @@
       <!-- Result Stats -->
       <div id="statsBar" class="stats-bar" hidden>
         <span id="statDetected" class="stat-pill"></span>
+        <span id="statAbnormal" class="stat-pill stat-pill-warn" hidden></span>
         <span id="statTime" class="stat-pill"></span>
         <span id="statTokens" class="stat-pill"></span>
       </div>
 
-      <!-- Textarea Output -->
-      <div class="output-wrapper">
+      <!-- Rich Text Output Editor (Default: displays bold headings, CĐHA labels, & abnormal lab results) -->
+      <div id="richEditorWrapper" class="output-wrapper">
+        <div
+          id="outputRichEditor"
+          class="output-rich-editor"
+          contenteditable="true"
+          spellcheck="false"
+          data-placeholder="Kết quả trích xuất sẽ hiển thị tại đây theo đúng cấu trúc đề mục, tự động tô đậm đề mục CĐHA và các kết quả xét nghiệm bất thường...&#10;&#10;Mẹo: Tải nhiều ảnh lên bên trái (hoặc bấm Ctrl + V để dán ảnh) rồi nhấn 'Trích xuất dữ liệu cận lâm sàng'."
+        ></div>
+      </div>
+
+      <!-- Plain Text / Markdown Output Textarea -->
+      <div id="plainEditorWrapper" class="output-wrapper" hidden>
         <textarea
           id="outputTextarea"
           class="output-textarea"
-          placeholder="Kết quả trích xuất sẽ hiển thị tại đây theo đúng cấu trúc đề mục và gạch đầu dòng...&#10;&#10;Mẹo: Tải nhiều ảnh lên bên trái (hoặc bấm Ctrl + V để dán ảnh) rồi nhấn 'Trích xuất dữ liệu cận lâm sàng'."
+          placeholder="Kết quả văn bản thuần hoặc Markdown sẽ hiển thị tại đây..."
           spellcheck="false"
         ></textarea>
       </div>
 
-      <!-- Structured Visual Preview -->
-      <div id="visualPreviewContainer" class="visual-preview" hidden>
-        <div class="visual-preview-header">
-          <span>Bản xem nhanh theo nhóm đề mục</span>
+      <!-- Clinical Analysis Panel -->
+      <div id="analysisContainer" class="analysis-panel" hidden>
+        <div class="analysis-header">
+          <span>Phân tích kết quả</span>
+          <button type="button" id="copyAnalysisBtn" class="btn btn-outline btn-xs">
+            <span id="copyAnalysisBtnText">Sao chép phân tích</span>
+          </button>
         </div>
-        <div id="visualPreviewContent" class="visual-preview-content"></div>
+        <div id="analysisContent" class="analysis-content"></div>
       </div>
     </section>
   </main>

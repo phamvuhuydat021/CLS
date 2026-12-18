@@ -6,6 +6,26 @@
 
 const STORAGE_KEY_API = "ai_emr_gemini_api_key";
 const STORAGE_KEY_MODEL = "ai_emr_gemini_model";
+const STORAGE_KEY_MODE = "ai_emr_output_mode";
+
+function labFieldSchema(description) {
+  return {
+    type: ["object", "null"],
+    description,
+    properties: {
+      gia_tri: {
+        type: "string",
+        description: "Giá trị kết quả kèm đơn vị gốc hiển thị trong ảnh (trừ Khí máu)."
+      },
+      bat_thuong: {
+        type: "boolean",
+        description:
+          "true nếu kết quả nằm ngoài khoảng tham chiếu trên phiếu (hoặc có ký hiệu H/L/*/in đậm/màu đỏ, hoặc dương tính với vi sinh); false nếu bình thường."
+      }
+    },
+    required: ["gia_tri", "bat_thuong"]
+  };
+}
 
 // JSON Schema bắt buộc Gemini trả về đúng các trường cận lâm sàng hoặc null
 const CLINICAL_EXTRACTION_SCHEMA = {
@@ -15,18 +35,18 @@ const CLINICAL_EXTRACTION_SCHEMA = {
       type: "object",
       description: "Các chỉ số xét nghiệm Huyết học & Đông máu kèm đơn vị gốc trong ảnh.",
       properties: {
-        wbc: { type: ["string", "null"], description: "Bạch cầu (WBC) kèm đơn vị, ví dụ: '12.4 G/L' hoặc '12.4 10^9/L'" },
-        neu_abs: { type: ["string", "null"], description: "Số lượng tuyệt đối bạch cầu đa nhân trung tính (NEU# / Neutrophil#) kèm đơn vị, ví dụ: '9.2 G/L'" },
-        neu_pct: { type: ["string", "null"], description: "Tỷ lệ phần trăm bạch cầu đa nhân trung tính (%NEU / NEU%), ví dụ: '74.2%'" },
-        lym_abs: { type: ["string", "null"], description: "Số lượng tuyệt đối bạch cầu Lympho (LYM# / Lymphocyte#) kèm đơn vị, ví dụ: '1.8 G/L'" },
-        lym_pct: { type: ["string", "null"], description: "Tỷ lệ phần trăm bạch cầu Lympho (%LYM / LYM%), ví dụ: '14.5%'" },
-        hb: { type: ["string", "null"], description: "Hemoglobin (Hb / HGB) kèm đơn vị, ví dụ: '132 g/L' hoặc '13.2 g/dL'" },
-        hct: { type: ["string", "null"], description: "Hematocrit (Hct / HCT) kèm đơn vị, ví dụ: '39.5%' hoặc '0.395 L/L'" },
-        plt: { type: ["string", "null"], description: "Tiểu cầu (PLT) kèm đơn vị, ví dụ: '245 G/L'" },
-        tq: { type: ["string", "null"], description: "Thời gian Prothrombin (TQ / PT giây hoặc PT%) kèm đơn vị, ví dụ: '12.8 giây' hoặc '12.8 s'" },
-        tck: { type: ["string", "null"], description: "Thời gian thromboplastin từng phần hoạt hoá (TCK / aPTT / APTT) kèm đơn vị, ví dụ: '31.5 giây'" },
-        inr: { type: ["string", "null"], description: "Chỉ số INR kèm đơn vị nếu có, ví dụ: '1.06'" },
-        fibrinogen: { type: ["string", "null"], description: "Fibrinogen kèm đơn vị, ví dụ: '3.4 g/L'" }
+        wbc: labFieldSchema("Bạch cầu (WBC) kèm đơn vị, ví dụ: '12.4 G/L'"),
+        neu_abs: labFieldSchema("Số lượng tuyệt đối bạch cầu đa nhân trung tính (NEU#) kèm đơn vị"),
+        neu_pct: labFieldSchema("Tỷ lệ phần trăm bạch cầu đa nhân trung tính (%NEU / NEU%), ví dụ: '74.2%'"),
+        lym_abs: labFieldSchema("Số lượng tuyệt đối bạch cầu Lympho (LYM#) kèm đơn vị"),
+        lym_pct: labFieldSchema("Tỷ lệ phần trăm bạch cầu Lympho (%LYM / LYM%), ví dụ: '14.5%'"),
+        hb: labFieldSchema("Hemoglobin (Hb / HGB) kèm đơn vị, ví dụ: '132 g/L'"),
+        hct: labFieldSchema("Hematocrit (Hct / HCT) kèm đơn vị, ví dụ: '39.5%'"),
+        plt: labFieldSchema("Tiểu cầu (PLT) kèm đơn vị, ví dụ: '245 G/L'"),
+        tq: labFieldSchema("Thời gian Prothrombin (TQ / PT giây hoặc PT%) kèm đơn vị"),
+        tck: labFieldSchema("Thời gian thromboplastin từng phần hoạt hoá (TCK / aPTT) kèm đơn vị"),
+        inr: labFieldSchema("Chỉ số INR"),
+        fibrinogen: labFieldSchema("Fibrinogen kèm đơn vị, ví dụ: '3.4 g/L'")
       },
       required: [
         "wbc", "neu_abs", "neu_pct", "lym_abs", "lym_pct",
@@ -35,24 +55,29 @@ const CLINICAL_EXTRACTION_SCHEMA = {
     },
     sinh_hoa: {
       type: "object",
-      description: "Các chỉ số xét nghiệm Sinh hoá máu & Khí máu kèm đơn vị gốc trong ảnh.",
+      description: "Các chỉ số xét nghiệm Sinh hoá máu, Điện giải đồ & Khí máu.",
       properties: {
-        ast: { type: ["string", "null"], description: "AST (GOT / SGOT) kèm đơn vị, ví dụ: '42 U/L'" },
-        alt: { type: ["string", "null"], description: "ALT (GPT / SGPT) kèm đơn vị, ví dụ: '55 U/L'" },
-        bilirubin_tp: { type: ["string", "null"], description: "Bilirubin toàn phần (Bilirubin TP / Total Bilirubin / T-Bil) kèm đơn vị" },
-        bilirubin_tt: { type: ["string", "null"], description: "Bilirubin trực tiếp (Bilirubin TT / Direct Bilirubin / D-Bil) kèm đơn vị" },
-        albumin: { type: ["string", "null"], description: "Albumin máu kèm đơn vị" },
-        protein: { type: ["string", "null"], description: "Protein toàn phần (Protein / Total Protein) kèm đơn vị" },
-        nh3: { type: ["string", "null"], description: "NH3 (Ammonia / Amoniac máu) kèm đơn vị" },
-        ure: { type: ["string", "null"], description: "Ure máu (Urea / BUN) kèm đơn vị" },
-        creatinin: { type: ["string", "null"], description: "Creatinin máu (Creatinine) kèm đơn vị" },
-        troponin_t: { type: ["string", "null"], description: "Troponin T / hs-Troponin T kèm đơn vị" },
-        ckmb: { type: ["string", "null"], description: "CK-MB (CKMB) kèm đơn vị" },
-        ck: { type: ["string", "null"], description: "CK toàn phần (CPK / Creatine Kinase) kèm đơn vị" },
-        probnp: { type: ["string", "null"], description: "NT-proBNP / proBNP kèm đơn vị" },
-        crp: { type: ["string", "null"], description: "CRP / hs-CRP kèm đơn vị" },
-        pct: { type: ["string", "null"], description: "Procalcitonin (PCT) kèm đơn vị" },
-        lactate: { type: ["string", "null"], description: "Lactate máu (Acid Lactic) kèm đơn vị" },
+        ast: labFieldSchema("AST (GOT / SGOT) kèm đơn vị, ví dụ: '42 U/L'"),
+        alt: labFieldSchema("ALT (GPT / SGPT) kèm đơn vị, ví dụ: '55 U/L'"),
+        bilirubin_tp: labFieldSchema("Bilirubin toàn phần (Bilirubin TP / T-Bil) kèm đơn vị"),
+        bilirubin_tt: labFieldSchema("Bilirubin trực tiếp (Bilirubin TT / D-Bil) kèm đơn vị"),
+        albumin: labFieldSchema("Albumin máu kèm đơn vị"),
+        protein: labFieldSchema("Protein toàn phần (Protein / TP) kèm đơn vị"),
+        nh3: labFieldSchema("NH3 (Ammonia / Amoniac máu) kèm đơn vị"),
+        ure: labFieldSchema("Ure máu (Urea / BUN) kèm đơn vị"),
+        creatinin: labFieldSchema("Creatinin máu (Creatinine) kèm đơn vị"),
+        glucose: labFieldSchema("Glucose máu (Đường huyết) kèm đơn vị, ví dụ: '6.8 mmol/L' hoặc '122 mg/dL'"),
+        na: labFieldSchema("Natri (Na / Na+) máu kèm đơn vị, ví dụ: '138 mmol/L'"),
+        k: labFieldSchema("Kali (K / K+) máu trên phiếu Sinh hoá/Điện giải đồ kèm đơn vị, ví dụ: '3.9 mmol/L'"),
+        cl: labFieldSchema("Clo (Cl / Cl-) máu kèm đơn vị, ví dụ: '101 mmol/L'"),
+        ca: labFieldSchema("Canxi (Ca / Calcium / Ca toàn phần hoặc Ca2+ ion hoá nếu có) kèm đơn vị"),
+        troponin_t: labFieldSchema("Troponin T / hs-Troponin T kèm đơn vị"),
+        ckmb: labFieldSchema("CK-MB (CKMB) kèm đơn vị"),
+        ck: labFieldSchema("CK toàn phần (CPK / Creatine Kinase) kèm đơn vị"),
+        probnp: labFieldSchema("NT-proBNP / proBNP kèm đơn vị"),
+        crp: labFieldSchema("CRP / hs-CRP kèm đơn vị"),
+        pct: labFieldSchema("Procalcitonin (PCT) kèm đơn vị"),
+        lactate: labFieldSchema("Lactate máu (Acid Lactic) kèm đơn vị"),
         khi_mau: {
           type: ["object", "null"],
           description: "Thông số Khí máu (trả về null nếu không có phiếu khí máu trong ảnh). TẤT CẢ con số trong khí máu KHÔNG ghi đơn vị.",
@@ -61,20 +86,16 @@ const CLINICAL_EXTRACTION_SCHEMA = {
             paco2: { type: ["string", "null"], description: "Giá trị số PaCO2 / pCO2 (không đơn vị), ví dụ: '28'" },
             pao2: { type: ["string", "null"], description: "Giá trị số PaO2 / pO2 (không đơn vị), ví dụ: '92'" },
             hco3: { type: ["string", "null"], description: "Giá trị số HCO3- / cHCO3- (không đơn vị), ví dụ: '14.2'" },
-            be: { type: ["string", "null"], description: "Giá trị số BE / Base Excess giữ dấu +/- (không đơn vị), ví dụ: '-10.5' hoặc '+1.8'" },
-            kali: { type: ["string", "null"], description: "Giá trị số Kali / K+ trên phiếu khí máu nếu có (không đơn vị), ví dụ: '3.8'" },
-            ket_luan: {
-              type: ["string", "null"],
-              description: "Phân tích chuyên môn và kết luận khí máu ngắn gọn (toan/kiềm hô hấp hay chuyển hoá, mức độ bù trừ/rối loạn phối hợp, oxy máu, Kali nếu bất thường)"
-            }
+            be: { type: ["string", "null"], description: "Giá trị số BE / Base Excess giữ dấu +/- (không đơn vị), ví dụ: '-10.5'" },
+            kali: { type: ["string", "null"], description: "Giá trị số Kali / K+ trên phiếu khí máu nếu có (không đơn vị), ví dụ: '3.8'" }
           },
-          required: ["ph", "paco2", "pao2", "hco3", "be", "kali", "ket_luan"]
+          required: ["ph", "paco2", "pao2", "hco3", "be", "kali"]
         }
       },
       required: [
         "ast", "alt", "bilirubin_tp", "bilirubin_tt", "albumin", "protein", "nh3",
-        "ure", "creatinin", "troponin_t", "ckmb", "ck", "probnp",
-        "crp", "pct", "lactate", "khi_mau"
+        "ure", "creatinin", "glucose", "na", "k", "cl", "ca",
+        "troponin_t", "ckmb", "ck", "probnp", "crp", "pct", "lactate", "khi_mau"
       ]
     },
     chan_doan_hinh_anh: {
@@ -86,13 +107,13 @@ const CLINICAL_EXTRACTION_SCHEMA = {
         sieu_am_khac: { type: ["string", "null"], description: "Kết luận của các siêu âm khác (màng phổi, mạch máu, tuyến giáp, phần mềm, sản phụ khoa...)" },
         xquang_ct_mri: {
           type: "array",
-          description: "Danh sách kết quả Xquang, CT, MRI có trong ảnh (trả về mảng rỗng [] nếu không có). Ghi rõ loại kỹ thuật và vùng chụp.",
+          description: "Danh sách từng kết quả Xquang, CT, MRI có trong ảnh (trả về mảng rỗng [] nếu không có). Ghi rõ loại kỹ thuật và vùng chụp.",
           items: {
             type: "object",
             properties: {
               loai_va_vung: {
                 type: "string",
-                description: "Ghi rõ kỹ thuật + vùng chụp theo chuẩn: 'Xquang ngực', 'Xquang bụng', 'CT sọ', 'CT ngực', 'CT bụng', 'MRI sọ', 'MRI ngực', 'MRI lưng'..."
+                description: "Ghi rõ kỹ thuật + vùng chụp theo chuẩn: 'Xquang ngực', 'Xquang bụng', 'CT sọ não', 'CT ngực', 'CT bụng', 'MRI sọ não', 'MRI cột sống', 'MRI ngực', 'MRI bụng'..."
               },
               ket_qua: {
                 type: "string",
@@ -104,9 +125,77 @@ const CLINICAL_EXTRACTION_SCHEMA = {
         }
       },
       required: ["sieu_am_bung", "sieu_am_tim", "sieu_am_khac", "xquang_ct_mri"]
+    },
+    vi_sinh: {
+      type: "object",
+      description: "Các kết quả xét nghiệm Vi sinh / Test nhanh truyền nhiễm (Dengue, Cúm).",
+      properties: {
+        ns1: labFieldSchema("Kết quả Dengue NS1 Ag (ví dụ: 'Dương tính' hoặc 'Âm tính'). Trả về null nếu không có."),
+        igm_dengue: labFieldSchema("Kết quả Dengue IgM (ví dụ: 'Dương tính' hoặc 'Âm tính'). Trả về null nếu không có."),
+        igg_dengue: labFieldSchema("Kết quả Dengue IgG (ví dụ: 'Dương tính' hoặc 'Âm tính'). Trả về null nếu không có."),
+        influenza_a: labFieldSchema("Kết quả test nhanh cúm Influenza A (ví dụ: 'Dương tính' hoặc 'Âm tính'). Nếu phiếu ghi gộp 'Influenza A/B: Âm tính' thì điền 'Âm tính'. Trả về null nếu không có."),
+        influenza_b: labFieldSchema("Kết quả test nhanh cúm Influenza B (ví dụ: 'Dương tính' hoặc 'Âm tính'). Nếu phiếu ghi gộp 'Influenza A/B: Âm tính' thì điền 'Âm tính'. Trả về null nếu không có.")
+      },
+      required: ["ns1", "igm_dengue", "igg_dengue", "influenza_a", "influenza_b"]
+    },
+    tptnt: {
+      type: "object",
+      description: "Tổng phân tích nước tiểu (TPTNT): Glucose, Ceton, Bạch cầu, Nitrit, Hồng cầu, Protein kèm đơn vị/kí hiệu gốc trên phiếu.",
+      properties: {
+        glucose: labFieldSchema("Glucose niệu (GLU / Glucose nước tiểu) kèm đơn vị/kí hiệu nếu có (vd: 'Âm tính', '14 mmol/L', '2+'). Trả về null nếu không có."),
+        ceton: labFieldSchema("Ceton / Ketone niệu (KET / Ceton / Ketones) kèm đơn vị/kí hiệu nếu có. Trả về null nếu không có."),
+        bach_cau: labFieldSchema("Bạch cầu niệu (LEU / Leukocytes / Bạch cầu) kèm đơn vị/kí hiệu nếu có (vd: '500 Leu/uL', '3+', 'Âm tính'). Trả về null nếu không có."),
+        nitrit: labFieldSchema("Nitrit niệu (NIT / Nitrite) (vd: 'Dương tính', 'Âm tính'). Trả về null nếu không có."),
+        hong_cau: labFieldSchema("Hồng cầu niệu (BLD / ERY / Erythrocytes / Blood / Hồng cầu) kèm đơn vị/kí hiệu nếu có. Trả về null nếu không có."),
+        protein: labFieldSchema("Protein niệu (PRO / Protein nước tiểu) kèm đơn vị/kí hiệu nếu có (vd: '0.3 g/L', '1+', 'Âm tính'). Trả về null nếu không có.")
+      },
+      required: ["glucose", "ceton", "bach_cau", "nitrit", "hong_cau", "protein"]
+    },
+    phan_tich: {
+      type: "object",
+      description: "Phân tích lâm sàng và kết luận ngắn gọn theo từng nhóm, trích xuất các kết quả bất thường (kèm giá trị và đơn vị). Trả về null (hoặc [] cho roi_loan_dien_giai) nếu nhóm đó hoàn toàn không có dữ liệu.",
+      properties: {
+        khi_mau: {
+          type: ["string", "null"],
+          description: "Kết luận khí máu ngắn gọn, trích các thông số bất thường (ví dụ: 'Toan chuyển hoá có bù trừ hô hấp (pH 7.31, PaCO2 28, HCO3- 14.2, BE -10.8)'). Trả về null nếu không có phiếu khí máu."
+        },
+        nhiem_trung: {
+          type: ["string", "null"],
+          description: "Kết luận nhiễm trùng/viêm/tác nhân, trích các chỉ số bất thường (WBC, NEU, CRP, PCT, Lactate, NS1/Dengue/Cúm, Bạch cầu/Nitrit niệu, CĐHA nếu có). Trả về null nếu không có dữ liệu liên quan."
+        },
+        thieu_mau: {
+          type: ["string", "null"],
+          description: "Kết luận thiếu máu, trích Hb/Hct nếu bất thường (ví dụ: 'Thiếu máu nhẹ (Hb 98 g/L, Hct 30.2%)' hoặc 'Chưa ghi nhận thiếu máu'). Trả về null nếu không có Hb và Hct."
+        },
+        dong_mau: {
+          type: ["string", "null"],
+          description: "Kết luận đông máu, trích PLT/TQ/TCK/INR/Fibrinogen nếu bất thường (ví dụ: 'Giảm tiểu cầu (PLT 98 G/L), đông máu huyết tương bình thường'). Trả về null nếu không có chỉ số đông máu/PLT nào."
+        },
+        ton_thuong_gan: {
+          type: ["string", "null"],
+          description: "Kết luận tổn thương gan, chỉ trích kết quả bất thường nếu có (ví dụ: 'Tổn thương gan (AST 86 U/L, ALT 94 U/L)' hoặc 'Chưa ghi nhận tổn thương gan'). Trả về null nếu không có dữ liệu gan."
+        },
+        ton_thuong_than: {
+          type: ["string", "null"],
+          description: "Kết luận tổn thương thận, chỉ trích kết quả bất thường nếu có (ví dụ: 'Tổn thương thận (Ure 14.2 mmol/L, Creatinin 186 µmol/L)' hoặc 'Chức năng thận bình thường'). Trả về null nếu không có dữ liệu thận."
+        },
+        ton_thuong_tim: {
+          type: ["string", "null"],
+          description: "Kết luận tổn thương tim, chỉ trích kết quả bất thường nếu có (ví dụ: 'Tổn thương tim (troponin T 45 ng/L, proBNP 420 pg/mL)' hoặc 'Chưa ghi nhận tổn thương tim'). Trả về null nếu không có dữ liệu tim."
+        },
+        roi_loan_dien_giai: {
+          type: "array",
+          description: "Danh sách từng rối loạn điện giải tách mỗi rối loạn 1 dòng riêng (ví dụ: ['Hạ Natri (Na 131 mmol/L)', 'Tăng Kali (K 5.8 mmol/L)', 'Hạ Clo (Cl 96 mmol/L)']). Nếu có XN điện giải và tất cả bình thường thì trả về ['Điện giải đồ bình thường']. Nếu không có XN điện giải thì trả về [].",
+          items: { type: "string" }
+        }
+      },
+      required: [
+        "khi_mau", "nhiem_trung", "thieu_mau", "dong_mau",
+        "ton_thuong_gan", "ton_thuong_than", "ton_thuong_tim", "roi_loan_dien_giai"
+      ]
     }
   },
-  required: ["huyet_hoc", "sinh_hoa", "chan_doan_hinh_anh"]
+  required: ["huyet_hoc", "sinh_hoa", "chan_doan_hinh_anh", "vi_sinh", "tptnt", "phan_tich"]
 };
 
 const SYSTEM_INSTRUCTION = `Bạn là chuyên gia trích xuất dữ liệu cận lâm sàng y khoa Việt Nam từ hình ảnh phiếu xét nghiệm và phiếu chẩn đoán hình ảnh để đưa vào Bệnh án điện tử (EMR).
@@ -114,30 +203,41 @@ const SYSTEM_INSTRUCTION = `Bạn là chuyên gia trích xuất dữ liệu cậ
 QUY TẮC BẮT BUỘC:
 1. Tổng hợp dữ liệu từ TẤT CẢ các hình ảnh người dùng cung cấp.
 2. CHỈ trích xuất kết quả thực tế của bệnh nhân. TUYỆT ĐỐI KHÔNG lấy cột "Khoảng tham chiếu / Trị số bình thường / Reference range".
-3. LUÔN LUÔN giữ nguyên ĐƠN VỊ gốc hiển thị trên hình ảnh đi kèm ngay sau con số cho tất cả xét nghiệm huyết học, sinh hoá thường quy (ví dụ: "12.5 G/L", "135 g/L", "39.8%", "12.4 giây", "92 µmol/L", "45 U/L", "420 pg/mL"). Không tự ý quy đổi đơn vị.
+3. Đánh dấu bất thường (bat_thuong):
+   - Với từng chỉ số Huyết học, Sinh hoá, Vi sinh: đặt bat_thuong = true nếu giá trị nằm ngoài khoảng tham chiếu in trên phiếu (hoặc được đánh dấu H / High / L / Low / * / mũi tên / in đậm / tô màu đỏ), hoặc kết quả Vi sinh là Dương tính / Positive / Reactive / (+). Ngược lại đặt bat_thuong = false.
+4. LUÔN LUÔN giữ nguyên ĐƠN VỊ gốc hiển thị trên hình ảnh đi kèm ngay sau con số trong gia_tri cho Huyết học và Sinh hoá thường quy (ví dụ: "12.5 G/L", "135 g/L", "39.8%", "12.4 giây", "92 µmol/L", "6.8 mmol/L", "138 mmol/L"). Không tự ý quy đổi đơn vị.
    NGOẠI LỆ DUY NHẤT — PHẦN KHÍ MÁU (khi_mau):
-   - KHÔNG trích đơn vị cho các thông số khí máu (ph, paco2, pao2, hco3, be, kali chỉ ghi con số thuần tuý, ví dụ ph: "7.31", paco2: "28", pao2: "92", hco3: "14.2", be: "-10.8", kali: "3.8").
-   - Hãy phân tích chuyên sâu kết quả khí máu và ghi vào trường ket_luan thật ngắn gọn, chuẩn lâm sàng: đánh giá toan/kiềm máu (pH < 7.35 hay > 7.45), rối loạn nguyên phát (hô hấp hay chuyển hoá), mức độ bù trừ (như công thức Winter trong toan chuyển hoá để xem có rối loạn hô hấp phối hợp không, cấp hay mạn), tình trạng oxy hoá máu (PaO2, hoặc P/F nếu có FiO2) và rối loạn Kali đi kèm nếu có.
-4. KHÔNG lặp lại tên chỉ số bên trong giá trị (ví dụ trường wbc chỉ trả về "12.5 G/L", không trả về "WBC: 12.5 G/L").
-5. Đối chiếu đúng tên viết tắt tương đương trên phiếu xét nghiệm Việt Nam:
-   - WBC = Tổng số bạch cầu; NEU# = neu_abs; NEU% / %NEU = neu_pct; LYM# = lym_abs; LYM% / %LYM = lym_pct.
-   - Hb = HGB / Huyết sắc tố; Hct = HCT / Hematocrit; PLT = Tiểu cầu.
-   - TQ = PT (giây, s); TCK = aPTT / APTT; INR = INR; Fibrinogen = Fib.
-   - AST = GOT / SGOT; ALT = GPT / SGPT; Bilirubin TP = Bilirubin toàn phần / T-Bil; Bilirubin TT = Bilirubin trực tiếp / D-Bil; Protein = Protein toàn phần / TP; NH3 = Ammonia.
-   - Ure = Urea; Creatinin = Creatinine; troponin T = Troponin T / hs-Troponin T; CKMB = CK-MB; CK = CPK / Creatine Kinase; proBNP = NT-proBNP / proBNP.
-   - CRP = CRP / hs-CRP; PCT = Procalcitonin; Lactate = Lactat / Acid lactic (nếu Lactate nằm trên phiếu khí máu, vẫn điền vào trường lactate kèm đơn vị).
-6. Chẩn đoán hình ảnh:
+   - KHÔNG trích đơn vị cho các thông số khí máu (ph, paco2, pao2, hco3, be, kali chỉ ghi con số thuần tuý, ví dụ ph: "7.31", paco2: "28", pao2: "92", hco3: "14.2", be: "-10.8", kali: "3.8"). Phần kết luận khí máu ghi vào phan_tich.khi_mau.
+5. KHÔNG lặp lại tên chỉ số bên trong giá trị (ví dụ trường wbc.gia_tri chỉ trả về "12.5 G/L", không trả về "WBC: 12.5 G/L").
+6. Đối chiếu đúng tên viết tắt tương đương trên phiếu xét nghiệm Việt Nam:
+   - Huyết học: WBC = Tổng số bạch cầu; NEU# = neu_abs; NEU% = neu_pct; LYM# = lym_abs; LYM% = lym_pct; Hb = HGB; Hct = HCT; PLT = Tiểu cầu; TQ = PT (giây, s); TCK = aPTT / APTT; INR = INR; Fibrinogen = Fib.
+   - Sinh hoá: AST = GOT / SGOT; ALT = GPT / SGPT; Bilirubin TP = Bilirubin toàn phần / T-Bil; Bilirubin TT = Bilirubin trực tiếp / D-Bil; Protein = Protein toàn phần / TP; NH3 = Ammonia; Ure = Urea; Creatinin = Creatinine; Glucose = Đường huyết / Glu; Na = Natri / Na+; K = Kali / K+ (trên phiếu Sinh hoá/Điện giải đồ); Cl = Clo / Cl-; Ca = Canxi / Calcium / Ca toàn phần / Ca2+; troponin T = Troponin T / hs-Troponin T; CKMB = CK-MB; CK = CPK; proBNP = NT-proBNP / proBNP; CRP = CRP / hs-CRP; PCT = Procalcitonin; Lactate = Lactat / Acid lactic (nếu Lactate nằm trên phiếu khí máu vẫn điền vào lactate kèm đơn vị).
+7. Chẩn đoán hình ảnh:
    - Siêu âm bụng, Siêu âm tim, Siêu âm khác: trích phần KẾT LUẬN ngắn gọn kèm các số đo quan trọng + đơn vị (như EF 62%, PAPs 28 mmHg...).
-   - Xquang / CT / MRI (trường xquang_ct_mri): tách từng phiếu chụp thành phần tử riêng và ghi rõ loại kỹ thuật + vùng chụp ngắn gọn ở loai_va_vung theo đúng mẫu:
-     + Nếu là X-quang (X-quang tim phổi, XQ ngực thẳng...): ghi "Xquang ngực", "Xquang bụng", "Xquang cột sống..." (luôn dùng chữ "Xquang").
-     + Nếu là CT-Scanner / Cắt lớp vi tính (CLVT): ghi "CT sọ" (cho CT sọ não), "CT ngực" (cho CT lồng ngực), "CT bụng" (cho CT ổ bụng), hoặc vùng tương ứng.
-     + Nếu là MRI / Cộng hưởng từ (CHT): ghi "MRI sọ" (cho MRI sọ não), "MRI ngực", "MRI lưng" (cho MRI cột sống lưng / thắt lưng), hoặc vùng tương ứng.
-7. Nếu bất kỳ chỉ số hoặc mục nào KHÔNG xuất hiện trong các hình ảnh, BẮT BUỘC trả về null (hoặc [] cho xquang_ct_mri). Tuyệt đối không bịa số liệu, không trả về "Không có" hay "N/A".`;
+   - Xquang / CT / MRI (trường xquang_ct_mri): tách từng phiếu chụp thành phần tử riêng và ghi rõ loại kỹ thuật + vùng chụp ở loai_va_vung theo đúng mẫu:
+     + X-quang: "Xquang ngực", "Xquang bụng" (hoặc vùng tương ứng, luôn dùng từ "Xquang").
+     + CT-Scanner / CLVT: "CT sọ não", "CT ngực", "CT bụng" (hoặc vùng tương ứng).
+     + MRI / CHT: "MRI sọ não", "MRI cột sống", "MRI ngực", "MRI bụng" (hoặc vùng tương ứng).
+8. Vi sinh (vi_sinh):
+   - Trích NS1 Ag (Dengue NS1), IgM Dengue, IgG Dengue, Influenza A, Influenza B (giữ rõ Dương tính / Âm tính như trên phiếu; nếu phiếu ghi gộp "Influenza A/B: Âm tính" thì điền "Âm tính" cho cả influenza_a và influenza_b).
+9. Tổng phân tích nước tiểu (tptnt):
+   - Trích từ phiếu Tổng phân tích nước tiểu (TPTNT / 10 thông số nước tiểu): Glucose (GLU), Ceton (KET / Ketone), Bạch cầu (LEU / Leukocytes), Nitrit (NIT), Hồng cầu (BLD / ERY / Blood), Protein (PRO). Giữ nguyên giá trị + đơn vị/dấu `+` trên phiếu (ví dụ "Âm tính", "Negative", "500 Leu/uL", "2+", "0.3 g/L"). Đặt bat_thuong = true nếu dương tính, có dấu `+`, Trace/Vết, hoặc > 0 / ngoài ngưỡng bình thường.
+10. Phân tích kết quả (phan_tich): dựa trên đúng các số liệu đã trích xuất được từ hình ảnh, đưa ra kết luận lâm sàng ngắn gọn và CHỈ trích dẫn giá trị các chỉ số bất thường (kèm đơn vị, trừ khí máu không đơn vị) vào phần kết luận; không cần chép lại số của chỉ số bình thường:
+   - khi_mau: Toan/kiềm hô hấp hay chuyển hoá, bù trừ, oxy máu (trích thông số bất thường, vd "Toan chuyển hoá có bù trừ hô hấp (pH 7.31, PaCO2 28, HCO3- 14.2, BE -10.8)"). Trả về null nếu không có khí máu.
+   - nhiem_trung: Đánh giá nhiễm trùng/viêm/tác nhân, trích các kết quả bất thường (WBC, NEU, CRP, PCT, Lactate, NS1/Dengue/Cúm, Bạch cầu/Nitrit niệu, CĐHA nếu có). Trả về null nếu không có dữ liệu.
+   - thieu_mau: Đánh giá thiếu máu; nếu thiếu máu thì trích Hb/Hct bất thường, nếu bình thường ghi "Chưa ghi nhận thiếu máu". Trả về null nếu không có Hb/Hct.
+   - dong_mau: Đánh giá tiểu cầu và đông máu; trích PLT/TQ/TCK/INR/Fibrinogen bất thường nếu có. Trả về null nếu không có dữ liệu.
+   - ton_thuong_gan: Nhận định tổn thương gan và trích kết quả bất thường (vd "Tăng men gan (AST 86 U/L, ALT 94 U/L)"), hoặc "Chưa ghi nhận tổn thương gan". Trả về null nếu không có dữ liệu gan.
+   - ton_thuong_than: Nhận định tổn thương thận và trích kết quả bất thường (vd "Tăng creatinin (Creatinin 186 µmol/L)"), hoặc "Chức năng thận bình thường". Trả về null nếu không có dữ liệu thận.
+   - ton_thuong_tim: Nhận định tổn thương tim và trích kết quả bất thường (vd "Tăng dấu ấn tim (troponin T 45 ng/L, proBNP 420 pg/mL)"), hoặc "Chưa ghi nhận tổn thương tim". Trả về null nếu không có dữ liệu tim.
+   - roi_loan_dien_giai: Mảng chuỗi, tách MỖI rối loạn điện giải thành 1 phần tử riêng (vd ["Hạ Natri (Na 131 mmol/L)", "Tăng Kali (K 5.8 mmol/L)"]). Nếu tất cả điện giải bình thường trả về ["Điện giải đồ bình thường"]. Nếu không có XN điện giải trả về [].
+11. Nếu bất kỳ chỉ số hoặc mục nào KHÔNG xuất hiện trong các hình ảnh, BẮT BUỘC trả về null (hoặc [] cho xquang_ct_mri, roi_loan_dien_giai). Tuyệt đối không bịa số liệu, không trả về "Không có" hay "N/A".`;
 
 // State
 const state = {
   images: [], // { id, name, dataUrl, base64, mimeType, width, height }
   lastExtractedJson: null,
+  lastFormatted: null,
   lightboxIndex: 0,
   isExtracting: false,
   serverProxyAvailable: false,
@@ -174,6 +274,7 @@ const els = {
   extractSpinner: document.getElementById("extractSpinner"),
   extractBtnText: document.getElementById("extractBtnText"),
 
+  outputModeSelect: document.getElementById("outputModeSelect"),
   headingStyleSelect: document.getElementById("headingStyleSelect"),
   bulletStyleSelect: document.getElementById("bulletStyleSelect"),
   previewDemoOutputBtn: document.getElementById("previewDemoOutputBtn"),
@@ -184,12 +285,18 @@ const els = {
   alertBox: document.getElementById("alertBox"),
   statsBar: document.getElementById("statsBar"),
   statDetected: document.getElementById("statDetected"),
+  statAbnormal: document.getElementById("statAbnormal"),
   statTime: document.getElementById("statTime"),
   statTokens: document.getElementById("statTokens"),
 
+  richEditorWrapper: document.getElementById("richEditorWrapper"),
+  outputRichEditor: document.getElementById("outputRichEditor"),
+  plainEditorWrapper: document.getElementById("plainEditorWrapper"),
   outputTextarea: document.getElementById("outputTextarea"),
-  visualPreviewContainer: document.getElementById("visualPreviewContainer"),
-  visualPreviewContent: document.getElementById("visualPreviewContent"),
+  analysisContainer: document.getElementById("analysisContainer"),
+  analysisContent: document.getElementById("analysisContent"),
+  copyAnalysisBtn: document.getElementById("copyAnalysisBtn"),
+  copyAnalysisBtnText: document.getElementById("copyAnalysisBtnText"),
 
   lightboxModal: document.getElementById("lightboxModal"),
   lightboxBackdrop: document.getElementById("lightboxBackdrop"),
@@ -206,12 +313,17 @@ const els = {
 async function init() {
   const savedKey = localStorage.getItem(STORAGE_KEY_API) || "";
   const savedModel = localStorage.getItem(STORAGE_KEY_MODEL) || "gemini-4-hydrogen";
+  const savedMode = localStorage.getItem(STORAGE_KEY_MODE) || "rich";
 
   els.apiKeyInput.value = savedKey;
   if ([...els.modelSelect.options].some((o) => o.value === savedModel)) {
     els.modelSelect.value = savedModel;
   }
+  if ([...els.outputModeSelect.options].some((o) => o.value === savedMode)) {
+    els.outputModeSelect.value = savedMode;
+  }
 
+  syncEditorModeVisibility();
   bindEvents();
   await detectServerBackend(savedKey);
 }
@@ -234,21 +346,18 @@ async function detectServerBackend(savedKey) {
   updateApiKeyStatus(savedKey);
 
   if (state.serverKeyConfigured) {
-    // Bản Public đã gắn GEMINI_API_KEY trên Cloudflare: người dùng không cần nhập gì cả!
     els.settingsPanel.hidden = true;
     els.settingsBtnLabel.textContent = "Tuỳ chọn AI (Sẵn sàng)";
     els.apiKeyLabelText.textContent = "API Key cá nhân (Không bắt buộc — Đã có sẵn AI hệ thống)";
     els.apiKeyInput.placeholder = "Để trống để dùng AI tích hợp sẵn của trang web...";
     els.apiKeyHintText.textContent = "Hệ thống đã tích hợp sẵn API Key bảo mật trên máy chủ. Bạn có thể sử dụng ngay.";
   } else if (state.serverProxyAvailable && !savedKey) {
-    // Đã đưa lên Cloudflare nhưng admin chưa thêm biến GEMINI_API_KEY
     els.settingsPanel.hidden = false;
     els.settingsBtnLabel.textContent = "Cấu hình AI";
     els.apiKeyLabelText.textContent = "Gemini API Key (Hoặc cài GEMINI_API_KEY trên Cloudflare)";
     els.apiKeyInput.placeholder = "Nhập tạm API Key hoặc cấu hình biến GEMINI_API_KEY trên Cloudflare...";
     els.apiKeyHintText.textContent = "Mẹo cho Admin: Thêm biến môi trường GEMINI_API_KEY trong Cloudflare -> Settings -> Variables and Secrets để mọi người dùng không cần nhập key.";
   } else if (!savedKey) {
-    // Chạy offline trực tiếp từ file:// trên máy tính
     els.settingsPanel.hidden = false;
     els.settingsBtnLabel.textContent = "Cấu hình API Key";
     els.apiKeyLabelText.textContent = "Gemini API Key (Chế độ chạy file nội bộ)";
@@ -283,6 +392,22 @@ function showAlert(msg, type = "error") {
   els.alertBox.className = `alert alert-${type}`;
   els.alertBox.textContent = msg;
   els.alertBox.hidden = false;
+}
+
+function syncEditorModeVisibility() {
+  const mode = els.outputModeSelect.value;
+  const isRich = mode === "rich";
+  els.richEditorWrapper.hidden = !isRich;
+  els.plainEditorWrapper.hidden = isRich;
+}
+
+function updateActionButtonsEnabled() {
+  const isRich = els.outputModeSelect.value === "rich";
+  const hasContent = isRich
+    ? els.outputRichEditor.innerText.trim().length > 0
+    : els.outputTextarea.value.trim().length > 0;
+  els.copyBtn.disabled = !hasContent;
+  els.downloadTxtBtn.disabled = !hasContent;
 }
 
 // Event Bindings
@@ -373,7 +498,9 @@ function bindEvents() {
 
   // Global Paste (Ctrl + V)
   window.addEventListener("paste", async (e) => {
-    if (e.target === els.apiKeyInput || e.target === els.outputTextarea) return;
+    if (e.target === els.apiKeyInput || e.target === els.outputTextarea || els.outputRichEditor.contains(e.target)) {
+      return;
+    }
     const items = e.clipboardData?.items || [];
     const imageFiles = [];
     for (const item of items) {
@@ -389,13 +516,11 @@ function bindEvents() {
     }
   });
 
-  // Clear images
   els.clearImagesBtn.addEventListener("click", () => {
     state.images = [];
     renderGallery();
   });
 
-  // Sample Demo Images
   els.loadSampleBtn.addEventListener("click", async () => {
     await generateSampleMedicalImages();
   });
@@ -404,73 +529,121 @@ function bindEvents() {
   els.previewDemoOutputBtn.addEventListener("click", () => {
     const sampleData = {
       huyet_hoc: {
-        wbc: "13.6 G/L",
-        neu_abs: "10.7 G/L",
-        neu_pct: "78.7%",
-        lym_abs: "1.8 G/L",
-        lym_pct: "13.2%",
-        hb: "134 g/L",
-        hct: "40.2%",
-        plt: "248 G/L",
-        tq: "12.6 giây",
-        tck: "31.4 giây",
-        inr: "1.04",
-        fibrinogen: "3.6 g/L"
+        wbc: { gia_tri: "13.6 G/L", bat_thuong: true },
+        neu_abs: { gia_tri: "10.7 G/L", bat_thuong: true },
+        neu_pct: { gia_tri: "78.7%", bat_thuong: true },
+        lym_abs: { gia_tri: "1.8 G/L", bat_thuong: false },
+        lym_pct: { gia_tri: "13.2%", bat_thuong: true },
+        hb: { gia_tri: "134 g/L", bat_thuong: false },
+        hct: { gia_tri: "40.2%", bat_thuong: false },
+        plt: { gia_tri: "98 G/L", bat_thuong: true },
+        tq: { gia_tri: "12.6 giây", bat_thuong: false },
+        tck: { gia_tri: "31.4 giây", bat_thuong: false },
+        inr: { gia_tri: "1.04", bat_thuong: false },
+        fibrinogen: { gia_tri: "3.6 g/L", bat_thuong: false }
       },
       sinh_hoa: {
-        ast: "48 U/L",
-        alt: "56 U/L",
-        bilirubin_tp: "17.4 µmol/L",
-        bilirubin_tt: "5.1 µmol/L",
-        albumin: "37.5 g/L",
-        protein: "69 g/L",
+        ast: { gia_tri: "86 U/L", bat_thuong: true },
+        alt: { gia_tri: "94 U/L", bat_thuong: true },
+        bilirubin_tp: { gia_tri: "17.4 µmol/L", bat_thuong: false },
+        bilirubin_tt: { gia_tri: "5.1 µmol/L", bat_thuong: false },
+        albumin: { gia_tri: "37.5 g/L", bat_thuong: false },
+        protein: { gia_tri: "69 g/L", bat_thuong: false },
         nh3: null,
-        ure: "6.9 mmol/L",
-        creatinin: "96 µmol/L",
-        troponin_t: "16 ng/L",
+        ure: { gia_tri: "6.9 mmol/L", bat_thuong: false },
+        creatinin: { gia_tri: "96 µmol/L", bat_thuong: false },
+        glucose: { gia_tri: "11.4 mmol/L", bat_thuong: true },
+        na: { gia_tri: "131 mmol/L", bat_thuong: true },
+        k: { gia_tri: "3.8 mmol/L", bat_thuong: false },
+        cl: { gia_tri: "96 mmol/L", bat_thuong: true },
+        ca: { gia_tri: "2.24 mmol/L", bat_thuong: false },
+        troponin_t: { gia_tri: "12 ng/L", bat_thuong: false },
         ckmb: null,
         ck: null,
-        probnp: "420 pg/mL",
-        crp: "42.5 mg/L",
-        pct: "0.68 ng/mL",
-        lactate: "2.2 mmol/L",
+        probnp: { gia_tri: "420 pg/mL", bat_thuong: true },
+        crp: { gia_tri: "42.5 mg/L", bat_thuong: true },
+        pct: { gia_tri: "0.68 ng/mL", bat_thuong: true },
+        lactate: { gia_tri: "2.6 mmol/L", bat_thuong: true },
         khi_mau: {
           ph: "7.31",
           paco2: "28",
           pao2: "92",
           hco3: "14.2",
           be: "-10.8",
-          kali: "3.8",
-          ket_luan: "Toan chuyển hoá có bù trừ hô hấp phù hợp, không giảm oxy máu"
+          kali: "3.8"
         }
       },
       chan_doan_hinh_anh: {
-        sieu_am_bung: "Gan nhiễm mỡ độ I, túi mật thành không dày, không có dịch ổ bụng.",
+        sieu_am_bung: "Gan nhiễm mỡ độ I, dịch ổ bụng lượng ít vùng hạ vị.",
         sieu_am_tim: "Chức năng tâm thu thất trái bảo tồn, EF 61%, PAPs 26 mmHg.",
-        sieu_am_khac: null,
+        sieu_am_khac: "Siêu âm màng phổi phải có lớp dịch dày 12 mm.",
         xquang_ct_mri: [
           {
             loai_va_vung: "Xquang ngực",
             ket_qua: "Bóng tim không to, mờ không đồng nhất đáy phổi phải."
           },
           {
-            loai_va_vung: "CT sọ",
+            loai_va_vung: "CT sọ não",
             ket_qua: "Chưa ghi nhận tổn thương xuất huyết hay nhồi máu nhu mô não."
+          },
+          {
+            loai_va_vung: "MRI cột sống",
+            ket_qua: "Thoát vị đĩa đệm L4-L5 nhẹ, không chèn ép tuỷ."
           }
+        ]
+      },
+      vi_sinh: {
+        ns1: { gia_tri: "Dương tính", bat_thuong: true },
+        igm_dengue: { gia_tri: "Dương tính", bat_thuong: true },
+        igg_dengue: { gia_tri: "Âm tính", bat_thuong: false },
+        influenza_a: { gia_tri: "Âm tính", bat_thuong: false },
+        influenza_b: { gia_tri: "Âm tính", bat_thuong: false }
+      },
+      tptnt: {
+        glucose: { gia_tri: "14 mmol/L", bat_thuong: true },
+        ceton: { gia_tri: "Âm tính", bat_thuong: false },
+        bach_cau: { gia_tri: "500 Leu/uL", bat_thuong: true },
+        nitrit: { gia_tri: "Dương tính", bat_thuong: true },
+        hong_cau: { gia_tri: "25 Ery/uL", bat_thuong: true },
+        protein: { gia_tri: "Âm tính", bat_thuong: false }
+      },
+      phan_tich: {
+        khi_mau: "Toan chuyển hoá có bù trừ hô hấp, không giảm oxy máu (pH 7.31, PaCO2 28, HCO3- 14.2, BE -10.8).",
+        nhiem_trung: "Theo dõi nhiễm khuẩn hô hấp trên nền sốt xuất huyết Dengue và nhiễm trùng tiểu (WBC 13.6 G/L, NEU 78.7%, CRP 42.5 mg/L, PCT 0.68 ng/mL, Lactate 2.6 mmol/L, NS1 Dương tính, IgM Dương tính, Bạch cầu niệu 500 Leu/uL, Nitrit Dương tính).",
+        thieu_mau: "Chưa ghi nhận thiếu máu.",
+        dong_mau: "Giảm tiểu cầu (PLT 98 G/L), đông máu huyết tương bình thường.",
+        ton_thuong_gan: "Tổn thương gan — tăng men gan nhẹ (AST 86 U/L, ALT 94 U/L), gan nhiễm mỡ độ I.",
+        ton_thuong_than: "Chức năng thận bình thường.",
+        ton_thuong_tim: "Tăng proBNP 420 pg/mL, troponin T bình thường, siêu âm tim EF bảo tồn.",
+        roi_loan_dien_giai: [
+          "Hạ Natri máu nhẹ (Na 131 mmol/L)",
+          "Hạ Clo máu nhẹ (Cl 96 mmol/L)"
         ]
       }
     };
 
     state.lastExtractedJson = sampleData;
-    applyFormattedOutput();
+    const formatted = applyFormattedOutput();
     els.statsBar.hidden = false;
-    els.statDetected.textContent = "Chế độ xem mẫu định dạng (ẩn tự động các chỉ số không có như NH3, CKMB, CK, Siêu âm khác, CT/MRI)";
+    els.statDetected.textContent = `Mẫu minh hoạ: ${formatted.fieldCount} thông số / ${formatted.sectionCount} mục`;
+    els.statAbnormal.hidden = formatted.abnormalCount === 0;
+    els.statAbnormal.textContent = `${formatted.abnormalCount} chỉ số bất thường (tô đậm)`;
     els.statTime.textContent = "0.0s";
     els.statTokens.textContent = "Mẫu minh hoạ";
     showToast("Đã hiển thị định dạng đầu ra mẫu.");
   });
 
-  // Format style toggles re-render immediately
+  // Format style & output mode toggles
+  els.outputModeSelect.addEventListener("change", () => {
+    localStorage.setItem(STORAGE_KEY_MODE, els.outputModeSelect.value);
+    syncEditorModeVisibility();
+    if (state.lastExtractedJson) {
+      applyFormattedOutput();
+    } else {
+      updateActionButtonsEnabled();
+    }
+  });
+
   els.headingStyleSelect.addEventListener("change", () => {
     if (state.lastExtractedJson) applyFormattedOutput();
   });
@@ -479,36 +652,23 @@ function bindEvents() {
     if (state.lastExtractedJson) applyFormattedOutput();
   });
 
-  els.outputTextarea.addEventListener("input", () => {
-    const hasText = els.outputTextarea.value.trim().length > 0;
-    els.copyBtn.disabled = !hasText;
-    els.downloadTxtBtn.disabled = !hasText;
-  });
+  els.outputTextarea.addEventListener("input", updateActionButtonsEnabled);
+  els.outputRichEditor.addEventListener("input", updateActionButtonsEnabled);
 
   // Extract
   els.extractBtn.addEventListener("click", runExtraction);
 
-  // Copy & Download
-  els.copyBtn.addEventListener("click", async () => {
-    const text = els.outputTextarea.value;
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      els.copyBtnText.textContent = "Đã sao chép!";
-      showToast("Đã sao chép văn bản vào Clipboard.");
-      setTimeout(() => {
-        els.copyBtnText.textContent = "Sao chép Text";
-      }, 1800);
-    } catch {
-      els.outputTextarea.select();
-      document.execCommand("copy");
-      showToast("Đã sao chép văn bản.");
-    }
-  });
+  // Copy (supports Rich Text HTML + Plain Text when in Rich Mode!)
+  els.copyBtn.addEventListener("click", copyCurrentOutput);
+  els.copyAnalysisBtn.addEventListener("click", copyAnalysisOutput);
 
   els.downloadTxtBtn.addEventListener("click", () => {
-    const text = els.outputTextarea.value;
-    if (!text) return;
+    const mode = els.outputModeSelect.value;
+    const text =
+      mode === "rich"
+        ? state.lastFormatted?.plainText || els.outputRichEditor.innerText
+        : els.outputTextarea.value;
+    if (!text.trim()) return;
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -536,6 +696,83 @@ function bindEvents() {
       }
     }
   });
+}
+
+async function copyCurrentOutput() {
+  const mode = els.outputModeSelect.value;
+  if (mode === "rich") {
+    const rawText = els.outputRichEditor.innerText.trim();
+    if (!rawText) return;
+    const cleanHtml = buildClipboardHtmlFromRichEditor(els.outputRichEditor);
+
+    try {
+      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+        const htmlBlob = new Blob([cleanHtml], { type: "text/html" });
+        const textBlob = new Blob([rawText], { type: "text/plain" });
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": htmlBlob,
+            "text/plain": textBlob
+          })
+        ]);
+      } else {
+        copyRichSelectionFallback(els.outputRichEditor);
+      }
+      els.copyBtnText.textContent = "Đã sao chép!";
+      showToast("Đã sao chép kèm định dạng tô đậm (dán vào Word / EMR).");
+      setTimeout(() => {
+        els.copyBtnText.textContent = "Sao chép";
+      }, 1800);
+      return;
+    } catch {
+      if (copyRichSelectionFallback(els.outputRichEditor)) {
+        els.copyBtnText.textContent = "Đã sao chép!";
+        showToast("Đã sao chép định dạng tô đậm.");
+        setTimeout(() => {
+          els.copyBtnText.textContent = "Sao chép";
+        }, 1800);
+        return;
+      }
+    }
+  }
+
+  const text = mode === "rich" ? els.outputRichEditor.innerText : els.outputTextarea.value;
+  if (!text.trim()) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    els.copyBtnText.textContent = "Đã sao chép!";
+    showToast("Đã sao chép văn bản vào Clipboard.");
+    setTimeout(() => {
+      els.copyBtnText.textContent = "Sao chép";
+    }, 1800);
+  } catch {
+    els.outputTextarea.select();
+    document.execCommand("copy");
+    showToast("Đã sao chép văn bản.");
+  }
+}
+
+function buildClipboardHtmlFromRichEditor(container) {
+  const clone = container.cloneNode(true);
+  clone.querySelectorAll("strong").forEach((el) => {
+    el.removeAttribute("class");
+  });
+  clone.querySelectorAll("div, p").forEach((el) => {
+    el.removeAttribute("class");
+  });
+  return `<div style="font-family: Arial, 'Be Vietnam Pro', sans-serif; font-size: 11pt; line-height: 1.5;">${clone.innerHTML}</div>`;
+}
+
+function copyRichSelectionFallback(element) {
+  const selection = window.getSelection();
+  if (!selection) return false;
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  const ok = document.execCommand("copy");
+  selection.removeAllRanges();
+  return ok;
 }
 
 // Image Processing & Optimization (keeps sharp OCR resolution up to 2400px while preventing 20MB payload overflow)
@@ -702,7 +939,7 @@ async function runExtraction() {
     const inputParts = [
       {
         type: "text",
-        text: `Hãy đọc kỹ toàn bộ ${state.images.length} hình ảnh cận lâm sàng đính kèm và trích xuất chính xác các chỉ số kèm đơn vị gốc trên ảnh theo schema JSON.`
+        text: `Hãy đọc kỹ toàn bộ ${state.images.length} hình ảnh cận lâm sàng đính kèm và trích xuất chính xác các chỉ số, đánh dấu bất thường (bat_thuong), đơn vị gốc trên ảnh theo schema JSON.`
       },
       ...state.images.map((img) => ({
         type: "image",
@@ -726,7 +963,6 @@ async function runExtraction() {
 
     let response;
     if (state.serverProxyAvailable) {
-      // Gọi qua Cloudflare Backend (_worker.js) để dùng GEMINI_API_KEY giấu kín trên Server
       const headers = { "Content-Type": "application/json" };
       if (customApiKey) {
         headers["x-custom-api-key"] = customApiKey;
@@ -737,7 +973,6 @@ async function runExtraction() {
         body: JSON.stringify(payload)
       });
     } else {
-      // Chế độ chạy file offline trên máy tính cá nhân
       response = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
         method: "POST",
         headers: {
@@ -779,7 +1014,9 @@ async function runExtraction() {
     const formatted = applyFormattedOutput();
 
     els.statsBar.hidden = false;
-    els.statDetected.textContent = `Phát hiện ${formatted.fieldCount} thông số / ${formatted.sectionCount} đề mục`;
+    els.statDetected.textContent = `Phát hiện ${formatted.fieldCount} thông số / ${formatted.sectionCount} mục`;
+    els.statAbnormal.hidden = formatted.abnormalCount === 0;
+    els.statAbnormal.textContent = `${formatted.abnormalCount} chỉ số bất thường (tô đậm)`;
     els.statTime.textContent = `Thời gian: ${elapsedSec}s (${state.images.length} ảnh)`;
     els.statTokens.textContent = totalTokens ? `Tokens: ${totalTokens.toLocaleString("vi-VN")}` : `Model: ${model}`;
 
@@ -806,9 +1043,6 @@ function setExtractingState(loading) {
     : "Trích xuất dữ liệu cận lâm sàng";
 }
 
-/**
- * Trích xuất output_text từ đối tượng Interaction theo chuẩn Gemini Interactions API (steps -> model_output)
- */
 function extractOutputTextFromInteraction(interaction) {
   if (typeof interaction?.output_text === "string" && interaction.output_text.trim()) {
     return interaction.output_text;
@@ -829,7 +1063,8 @@ function extractOutputTextFromInteraction(interaction) {
   return textChunks.join("").trim();
 }
 
-// Deterministic Clinical Formatter
+// ==================== DETERMINISTIC CLINICAL FORMATTER ====================
+
 function cleanVal(val, labelToStrip = "") {
   if (val === null || val === undefined) return null;
   let s = String(val).trim();
@@ -845,6 +1080,254 @@ function cleanVal(val, labelToStrip = "") {
   return s || null;
 }
 
+function unpackLabField(raw, labelToStrip = "") {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "object" && !Array.isArray(raw)) {
+    const text = cleanVal(raw.gia_tri ?? raw.value, labelToStrip);
+    if (!text) return null;
+    return { text, aiAbnormal: Boolean(raw.bat_thuong) };
+  }
+  const text = cleanVal(raw, labelToStrip);
+  if (!text) return null;
+  return { text, aiAbnormal: false };
+}
+
+function parseLeadingNumber(str) {
+  if (!str) return null;
+  const m = String(str).trim().replace(",", ".").match(/^([+-]?\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? n : null;
+}
+
+function isPositiveMicrobiologyText(text) {
+  const lower = text.toLowerCase();
+  if (/(âm tính|am tinh|negative|non-reactive|không phát hiện|\(-\))/.test(lower)) {
+    return false;
+  }
+  return /(dương tính|duong tinh|positive|reactive|phát hiện|\(\+\))/.test(lower);
+}
+
+function isAbnormalUrinalysisText(text) {
+  const lower = text.toLowerCase();
+  if (/(âm tính|am tinh|negative|norm|normal|bình thường|\(-\))/.test(lower)) {
+    return false;
+  }
+  if (/(dương tính|duong tinh|positive|pos|trace|vết|\+{1,4}|\(\+\)|>=|>\s*\d)/.test(lower)) {
+    return true;
+  }
+  const num = parseLeadingNumber(text);
+  return num !== null && num > 0;
+}
+
+/**
+ * Fallback kiểm tra bất thường lâm sàng nếu ảnh cắt mất cột khoảng tham chiếu.
+ * Luôn ưu tiên cờ bat_thuong do AI đọc trực tiếp từ cột tham chiếu trên phiếu.
+ */
+function detectAbnormalByRule(key, text) {
+  if (!text) return false;
+  const lower = text.toLowerCase();
+
+  if (["ns1", "igm_dengue", "igg_dengue", "influenza_a", "influenza_b"].includes(key)) {
+    return isPositiveMicrobiologyText(text);
+  }
+
+  if (key.startsWith("tptnt_")) {
+    return isAbnormalUrinalysisText(text);
+  }
+
+  const num = parseLeadingNumber(text);
+  if (num === null) return false;
+
+  switch (key) {
+    case "wbc":
+      if (/(g\/l|10\^9|k\/ul|10\^3)/.test(lower)) return num < 4.0 || num > 10.0;
+      return false;
+    case "neu_abs":
+      if (/(g\/l|10\^9|k\/ul|10\^3)/.test(lower)) return num < 1.8 || num > 7.5;
+      return false;
+    case "neu_pct":
+      return num < 40 || num > 75;
+    case "lym_abs":
+      if (/(g\/l|10\^9|k\/ul|10\^3)/.test(lower)) return num < 1.0 || num > 4.0;
+      return false;
+    case "lym_pct":
+      return num < 20 || num > 45;
+    case "hb":
+      if (/g\/dl/.test(lower)) return num < 12.0 || num > 17.5;
+      if (/g\/l/.test(lower)) return num < 120 || num > 175;
+      return false;
+    case "hct":
+      if (/l\/l/.test(lower)) return num < 0.36 || num > 0.50;
+      if (/%/.test(lower)) return num < 36 || num > 50;
+      return false;
+    case "plt":
+      if (/(g\/l|10\^9|k\/ul|10\^3)/.test(lower)) return num < 150 || num > 450;
+      return false;
+    case "tq":
+      if (/%/.test(lower)) return num < 70;
+      if (/(s|giây|sec)/.test(lower)) return num > 14.5;
+      return false;
+    case "tck":
+      if (/(s|giây|sec)/.test(lower)) return num < 25 || num > 38;
+      return false;
+    case "inr":
+      return num > 1.25;
+    case "fibrinogen":
+      if (/g\/l/.test(lower)) return num < 2.0 || num > 4.0;
+      return false;
+    case "ast":
+    case "alt":
+      if (/u\/l/.test(lower)) return num > 40;
+      return false;
+    case "bilirubin_tp":
+      if (/mg\/dl/.test(lower)) return num > 1.2;
+      if (/mol\/l/.test(lower)) return num > 21;
+      return false;
+    case "bilirubin_tt":
+      if (/mg\/dl/.test(lower)) return num > 0.3;
+      if (/mol\/l/.test(lower)) return num > 5.1;
+      return false;
+    case "albumin":
+      if (/g\/dl/.test(lower)) return num < 3.5 || num > 5.2;
+      if (/g\/l/.test(lower)) return num < 35 || num > 52;
+      return false;
+    case "protein":
+      if (/g\/dl/.test(lower)) return num < 6.0 || num > 8.3;
+      if (/g\/l/.test(lower)) return num < 60 || num > 83;
+      return false;
+    case "nh3":
+      if (/mol\/l/.test(lower)) return num > 55;
+      return false;
+    case "ure":
+      if (/mg\/dl/.test(lower)) return num > 45;
+      if (/mmol\/l/.test(lower)) return num < 2.5 || num > 7.5;
+      return false;
+    case "creatinin":
+      if (/mg\/dl/.test(lower)) return num > 1.3;
+      if (/mol\/l/.test(lower)) return num > 115;
+      return false;
+    case "glucose":
+      if (/mg\/dl/.test(lower)) return num < 70 || num > 115;
+      if (/mmol\/l/.test(lower)) return num < 3.9 || num > 6.4;
+      return false;
+    case "na":
+      if (/(mmol\/l|meq\/l)/.test(lower)) return num < 135 || num > 145;
+      return false;
+    case "k":
+    case "km_kali":
+      return num < 3.5 || num > 5.0;
+    case "cl":
+      if (/(mmol\/l|meq\/l)/.test(lower)) return num < 98 || num > 107;
+      return false;
+    case "ca":
+      // Tránh báo nhầm Ca2+ ion hoá (1.12-1.32) nếu chỉ dựa fallback không rõ loại Ca
+      if (/mmol\/l/.test(lower)) return num < 1.05 || num > 2.6;
+      return false;
+    case "troponin_t":
+      if (/(ng\/l|pg\/ml)/.test(lower)) return num > 14;
+      return false;
+    case "ckmb":
+      if (/ng\/ml/.test(lower)) return num > 5;
+      if (/u\/l/.test(lower)) return num > 25;
+      return false;
+    case "ck":
+      if (/u\/l/.test(lower)) return num > 200;
+      return false;
+    case "probnp":
+      if (/pg\/ml/.test(lower)) return num > 125;
+      return false;
+    case "crp":
+      if (/mg\/dl/.test(lower)) return num > 0.5;
+      if (/mg\/l/.test(lower)) return num > 5.0;
+      return false;
+    case "pct":
+      if (/ng\/ml/.test(lower)) return num > 0.05;
+      return false;
+    case "lactate":
+      if (/mmol\/l/.test(lower)) return num > 2.2;
+      return false;
+    case "km_ph":
+      return num < 7.35 || num > 7.45;
+    case "km_paco2":
+      return num < 35 || num > 45;
+    case "km_pao2":
+      return num < 80;
+    case "km_hco3":
+      return num < 22 || num > 26;
+    case "km_be":
+      return num < -2 || num > 2;
+    default:
+      return false;
+  }
+}
+
+function resolveLabItem(raw, key, labelToStrip = "") {
+  const unpacked = unpackLabField(raw, labelToStrip);
+  if (!unpacked) return null;
+  const abnormal = unpacked.aiAbnormal || detectAbnormalByRule(key, unpacked.text);
+  return {
+    text: unpacked.text,
+    abnormal
+  };
+}
+
+function segPlain(text) {
+  return { text, kind: "plain" };
+}
+
+function segAbnormal(text, isAbnormal) {
+  return { text, kind: isAbnormal ? "abnormal" : "plain" };
+}
+
+/**
+ * Chỉ in đậm màu đen TÊN XÉT NGHIỆM (prefix) + phần SỐ (kể cả số thập phân, dấu +/-, thang cộng 1+/2+ hoặc Dương tính),
+ * KHÔNG in đậm phần đơn vị đi kèm phía sau (G/L, mmol/L, U/L, %, giây...).
+ */
+function makeAbnormalValueSegments(text, isAbnormal, prefix = "") {
+  if (!text) return [];
+  if (!isAbnormal) return [segPlain(`${prefix}${text}`)];
+  const trimmed = String(text).trim();
+  if (/^[+-]?\d+\+$/.test(trimmed)) {
+    return [segAbnormal(`${prefix}${trimmed}`, true)];
+  }
+  const match = trimmed.match(/^([+-]?\d+(?:[.,]\d+)?)(.*)$/);
+  if (match) {
+    const out = [segAbnormal(`${prefix}${match[1]}`, true)];
+    if (match[2]) out.push(segPlain(match[2]));
+    return out;
+  }
+  return [segAbnormal(`${prefix}${trimmed}`, true)];
+}
+
+function recordAbnormalValue(stats, text) {
+  if (!stats || !text) return;
+  const cleaned = String(text).trim();
+  if (!cleaned) return;
+  stats.abnormalValues.add(cleaned);
+  const numMatch = cleaned.match(/^([+-]?\d+(?:[.,]\d+)?)/);
+  if (numMatch) {
+    stats.abnormalNumbers.add(numMatch[1]);
+  }
+}
+
+function segHeading(text) {
+  return { text, kind: "heading" };
+}
+
+function segImagingLabel(text) {
+  return { text, kind: "imagingLabel" };
+}
+
+function joinSegmentGroups(groups, separator = " - ") {
+  const out = [];
+  groups.forEach((segs, idx) => {
+    if (idx > 0) out.push(segPlain(separator));
+    out.push(...segs);
+  });
+  return out;
+}
+
 function normalizePercent(val) {
   const cleaned = cleanVal(val);
   if (!cleaned) return null;
@@ -858,7 +1341,23 @@ function stripUnitFromNumber(val) {
   return match ? match[1] : cleaned;
 }
 
-function formatBloodGasLine(km) {
+function buildLabeledLineSegments(entries, stats) {
+  const groups = [];
+  for (const [key, label, rawVal] of entries) {
+    const item = resolveLabItem(rawVal, key, label);
+    if (item) {
+      stats.fieldCount++;
+      if (item.abnormal) {
+        stats.abnormalCount++;
+        recordAbnormalValue(stats, item.text);
+      }
+      groups.push(makeAbnormalValueSegments(item.text, item.abnormal, `${label}: `));
+    }
+  }
+  return groups.length > 0 ? joinSegmentGroups(groups) : null;
+}
+
+function buildBloodGasLineSegments(km, stats) {
   if (!km || typeof km !== "object") return null;
   const ph = stripUnitFromNumber(km.ph);
   const paco2 = stripUnitFromNumber(km.paco2);
@@ -866,18 +1365,55 @@ function formatBloodGasLine(km) {
   const hco3 = stripUnitFromNumber(km.hco3);
   const be = stripUnitFromNumber(km.be);
   const kali = stripUnitFromNumber(km.kali);
-  const ketLuan = cleanVal(km.ket_luan, "Kết luận");
 
   if (!ph && !paco2 && !pao2 && !hco3) return null;
+  stats.fieldCount++;
 
-  const abcd = [ph || "-", paco2 || "-", pao2 || "-", hco3 || "-"].join(" / ");
-  const extras = [];
-  if (be) extras.push(`BE: ${be}`);
-  if (kali) extras.push(`Kali: ${kali}`);
-  const parenPart = extras.length > 0 ? ` (${extras.join(" ")})` : "";
-  const conclusionPart = ketLuan ? ` => Kết luận: ${ketLuan}` : "";
+  const abcdItems = [
+    ["km_ph", ph || "-"],
+    ["km_paco2", paco2 || "-"],
+    ["km_pao2", pao2 || "-"],
+    ["km_hco3", hco3 || "-"]
+  ].map(([key, val]) => {
+    const ab = val !== "-" && detectAbnormalByRule(key, val);
+    if (ab) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, val);
+    }
+    return { val, ab };
+  });
 
-  return `Khí máu: ${abcd}${parenPart}${conclusionPart}`;
+  const anyPrimaryAbnormal = abcdItems.some((item) => item.ab);
+  const segments = [anyPrimaryAbnormal ? segAbnormal("Khí máu: ", true) : segPlain("Khí máu: ")];
+
+  abcdItems.forEach(({ val, ab }, idx) => {
+    if (idx > 0) segments.push(segPlain(" / "));
+    segments.push(...makeAbnormalValueSegments(val, ab));
+  });
+
+  if (be || kali) {
+    segments.push(segPlain(" ("));
+    if (be) {
+      const beAb = detectAbnormalByRule("km_be", be);
+      if (beAb) {
+        stats.abnormalCount++;
+        recordAbnormalValue(stats, be);
+      }
+      segments.push(...makeAbnormalValueSegments(be, beAb, "BE: "));
+    }
+    if (be && kali) segments.push(segPlain(" "));
+    if (kali) {
+      const kaliAb = detectAbnormalByRule("km_kali", kali);
+      if (kaliAb) {
+        stats.abnormalCount++;
+        recordAbnormalValue(stats, kali);
+      }
+      segments.push(...makeAbnormalValueSegments(kali, kaliAb, "Kali: "));
+    }
+    segments.push(segPlain(")"));
+  }
+
+  return segments;
 }
 
 function normalizeImagingTitle(rawTitle) {
@@ -888,294 +1424,826 @@ function normalizeImagingTitle(rawTitle) {
   return title;
 }
 
-function buildLabeledLine(pairs) {
-  const parts = [];
-  for (const [label, rawVal] of pairs) {
-    const v = cleanVal(rawVal, label);
-    if (v) {
-      parts.push(`${label}: ${v}`);
-    }
-  }
-  return parts;
+function classifyImagingCategory(label) {
+  const lower = label.toLowerCase();
+  if (lower.startsWith("xquang")) return 1;
+  if (lower.startsWith("ct")) return 5;
+  if (lower.startsWith("mri")) return 6;
+  return 7;
 }
 
 function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " } = {}) {
   const hh = data?.huyet_hoc || {};
   const sh = data?.sinh_hoa || {};
   const cdha = data?.chan_doan_hinh_anh || {};
+  const vs = data?.vi_sinh || {};
+  const nt = data?.tptnt || {};
 
-  let fieldCount = 0;
+  const stats = {
+    fieldCount: 0,
+    abnormalCount: 0,
+    abnormalValues: new Set(),
+    abnormalNumbers: new Set()
+  };
   const sections = [];
 
   // ================= MỤC 1: HUYẾT HỌC =================
-  const hhBullets = [];
+  const hhBulletLines = [];
 
-  // Gạch đầu dòng 1: WBC - NEU (%Neu) - Lympho (%Lym)
-  const hhLine1 = [];
-  const wbc = cleanVal(hh.wbc, "WBC");
+  // Dòng 1: WBC - NEU (%Neu) - Lympho (%Lym)
+  const hhLine1Groups = [];
+  const wbc = resolveLabItem(hh.wbc, "wbc", "WBC");
   if (wbc) {
-    hhLine1.push(`WBC: ${wbc}`);
-    fieldCount++;
+    stats.fieldCount++;
+    if (wbc.abnormal) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, wbc.text);
+    }
+    hhLine1Groups.push(makeAbnormalValueSegments(wbc.text, wbc.abnormal, "WBC: "));
   }
 
-  const neuAbs = cleanVal(hh.neu_abs, "NEU");
-  const neuPct = normalizePercent(hh.neu_pct);
-  if (neuAbs && neuPct) {
-    hhLine1.push(neuAbs.includes("(") ? `NEU: ${neuAbs}` : `NEU: ${neuAbs} (${neuPct})`);
-    fieldCount++;
+  const neuAbs = resolveLabItem(hh.neu_abs, "neu_abs", "NEU");
+  const neuPctRaw = resolveLabItem(hh.neu_pct, "neu_pct", "%Neu");
+  const neuPctText = neuPctRaw ? normalizePercent(neuPctRaw.text) : null;
+  if (neuAbs && neuPctRaw && neuPctText) {
+    stats.fieldCount++;
+    if (neuAbs.abnormal || neuPctRaw.abnormal) stats.abnormalCount++;
+    if (neuAbs.abnormal) recordAbnormalValue(stats, neuAbs.text);
+    if (neuPctRaw.abnormal) recordAbnormalValue(stats, neuPctText);
+    if (neuAbs.text.includes("(")) {
+      hhLine1Groups.push(makeAbnormalValueSegments(neuAbs.text, neuAbs.abnormal || neuPctRaw.abnormal, "NEU: "));
+    } else if (neuAbs.abnormal) {
+      hhLine1Groups.push([
+        ...makeAbnormalValueSegments(neuAbs.text, true, "NEU: "),
+        segPlain(" ("),
+        ...makeAbnormalValueSegments(neuPctText, neuPctRaw.abnormal),
+        segPlain(")")
+      ]);
+    } else if (neuPctRaw.abnormal) {
+      hhLine1Groups.push([
+        segAbnormal("NEU: ", true),
+        segPlain(`${neuAbs.text} (`),
+        ...makeAbnormalValueSegments(neuPctText, true),
+        segPlain(")")
+      ]);
+    } else {
+      hhLine1Groups.push([segPlain(`NEU: ${neuAbs.text} (${neuPctText})`)]);
+    }
   } else if (neuAbs) {
-    hhLine1.push(`NEU: ${neuAbs}`);
-    fieldCount++;
-  } else if (neuPct) {
-    hhLine1.push(`NEU: ${neuPct}`);
-    fieldCount++;
+    stats.fieldCount++;
+    if (neuAbs.abnormal) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, neuAbs.text);
+    }
+    hhLine1Groups.push(makeAbnormalValueSegments(neuAbs.text, neuAbs.abnormal, "NEU: "));
+  } else if (neuPctRaw && neuPctText) {
+    stats.fieldCount++;
+    if (neuPctRaw.abnormal) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, neuPctText);
+    }
+    hhLine1Groups.push(makeAbnormalValueSegments(neuPctText, neuPctRaw.abnormal, "NEU: "));
   }
 
-  const lymAbs = cleanVal(hh.lym_abs, "Lympho");
-  const lymPct = normalizePercent(hh.lym_pct);
-  if (lymAbs && lymPct) {
-    hhLine1.push(lymAbs.includes("(") ? `Lympho: ${lymAbs}` : `Lympho: ${lymAbs} (${lymPct})`);
-    fieldCount++;
+  const lymAbs = resolveLabItem(hh.lym_abs, "lym_abs", "Lympho");
+  const lymPctRaw = resolveLabItem(hh.lym_pct, "lym_pct", "%Lym");
+  const lymPctText = lymPctRaw ? normalizePercent(lymPctRaw.text) : null;
+  if (lymAbs && lymPctRaw && lymPctText) {
+    stats.fieldCount++;
+    if (lymAbs.abnormal || lymPctRaw.abnormal) stats.abnormalCount++;
+    if (lymAbs.abnormal) recordAbnormalValue(stats, lymAbs.text);
+    if (lymPctRaw.abnormal) recordAbnormalValue(stats, lymPctText);
+    if (lymAbs.text.includes("(")) {
+      hhLine1Groups.push(makeAbnormalValueSegments(lymAbs.text, lymAbs.abnormal || lymPctRaw.abnormal, "Lympho: "));
+    } else if (lymAbs.abnormal) {
+      hhLine1Groups.push([
+        ...makeAbnormalValueSegments(lymAbs.text, true, "Lympho: "),
+        segPlain(" ("),
+        ...makeAbnormalValueSegments(lymPctText, lymPctRaw.abnormal),
+        segPlain(")")
+      ]);
+    } else if (lymPctRaw.abnormal) {
+      hhLine1Groups.push([
+        segAbnormal("Lympho: ", true),
+        segPlain(`${lymAbs.text} (`),
+        ...makeAbnormalValueSegments(lymPctText, true),
+        segPlain(")")
+      ]);
+    } else {
+      hhLine1Groups.push([segPlain(`Lympho: ${lymAbs.text} (${lymPctText})`)]);
+    }
   } else if (lymAbs) {
-    hhLine1.push(`Lympho: ${lymAbs}`);
-    fieldCount++;
-  } else if (lymPct) {
-    hhLine1.push(`Lympho: ${lymPct}`);
-    fieldCount++;
+    stats.fieldCount++;
+    if (lymAbs.abnormal) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, lymAbs.text);
+    }
+    hhLine1Groups.push(makeAbnormalValueSegments(lymAbs.text, lymAbs.abnormal, "Lympho: "));
+  } else if (lymPctRaw && lymPctText) {
+    stats.fieldCount++;
+    if (lymPctRaw.abnormal) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, lymPctText);
+    }
+    hhLine1Groups.push(makeAbnormalValueSegments(lymPctText, lymPctRaw.abnormal, "Lympho: "));
   }
 
-  if (hhLine1.length > 0) hhBullets.push(hhLine1.join(" - "));
+  if (hhLine1Groups.length > 0) hhBulletLines.push(joinSegmentGroups(hhLine1Groups));
 
-  // Gạch đầu dòng 2: Hb - Hct
-  const hhLine2 = buildLabeledLine([
-    ["Hb", hh.hb],
-    ["Hct", hh.hct]
-  ]);
-  fieldCount += hhLine2.length;
-  if (hhLine2.length > 0) hhBullets.push(hhLine2.join(" - "));
+  // Dòng 2: Hb - Hct
+  const hhLine2 = buildLabeledLineSegments(
+    [
+      ["hb", "Hb", hh.hb],
+      ["hct", "Hct", hh.hct]
+    ],
+    stats
+  );
+  if (hhLine2) hhBulletLines.push(hhLine2);
 
-  // Gạch đầu dòng 3: PLT - TQ - TCK - INR - Fibrinogen
-  const hhLine3 = buildLabeledLine([
-    ["PLT", hh.plt],
-    ["TQ", hh.tq],
-    ["TCK", hh.tck],
-    ["INR", hh.inr],
-    ["Fibrinogen", hh.fibrinogen]
-  ]);
-  fieldCount += hhLine3.length;
-  if (hhLine3.length > 0) hhBullets.push(hhLine3.join(" - "));
+  // Dòng 3: PLT - TQ - TCK - INR - Fibrinogen
+  const hhLine3 = buildLabeledLineSegments(
+    [
+      ["plt", "PLT", hh.plt],
+      ["tq", "TQ", hh.tq],
+      ["tck", "TCK", hh.tck],
+      ["inr", "INR", hh.inr],
+      ["fibrinogen", "Fibrinogen", hh.fibrinogen]
+    ],
+    stats
+  );
+  if (hhLine3) hhBulletLines.push(hhLine3);
 
-  if (hhBullets.length > 0) {
+  if (hhBulletLines.length > 0) {
     sections.push({
       fixedIndex: 1,
       title: "Huyết học",
-      bullets: hhBullets
+      bullets: hhBulletLines
     });
   }
 
   // ================= MỤC 2: SINH HOÁ =================
-  const shBullets = [];
+  const shBulletLines = [];
 
-  // Gạch đầu dòng 1: AST - ALT - Bilirubin TP - Bilirubin TT - Albumin - Protein - NH3
-  const shLine1 = buildLabeledLine([
-    ["AST", sh.ast],
-    ["ALT", sh.alt],
-    ["Bilirubin TP", sh.bilirubin_tp],
-    ["Bilirubin TT", sh.bilirubin_tt],
-    ["Albumin", sh.albumin],
-    ["Protein", sh.protein],
-    ["NH3", sh.nh3]
-  ]);
-  fieldCount += shLine1.length;
-  if (shLine1.length > 0) shBullets.push(shLine1.join(" - "));
+  // Dòng 1: AST - ALT - Bilirubin TP - Bilirubin TT - Albumin - Protein - NH3
+  const shLine1 = buildLabeledLineSegments(
+    [
+      ["ast", "AST", sh.ast],
+      ["alt", "ALT", sh.alt],
+      ["bilirubin_tp", "Bilirubin TP", sh.bilirubin_tp],
+      ["bilirubin_tt", "Bilirubin TT", sh.bilirubin_tt],
+      ["albumin", "Albumin", sh.albumin],
+      ["protein", "Protein", sh.protein],
+      ["nh3", "NH3", sh.nh3]
+    ],
+    stats
+  );
+  if (shLine1) shBulletLines.push(shLine1);
 
-  // Gạch đầu dòng 2: Ure - Creatinin
-  const shLine2 = buildLabeledLine([
-    ["Ure", sh.ure],
-    ["Creatinin", sh.creatinin]
-  ]);
-  fieldCount += shLine2.length;
-  if (shLine2.length > 0) shBullets.push(shLine2.join(" - "));
+  // Dòng 2: Ure - Creatinin
+  const shLine2 = buildLabeledLineSegments(
+    [
+      ["ure", "Ure", sh.ure],
+      ["creatinin", "Creatinin", sh.creatinin]
+    ],
+    stats
+  );
+  if (shLine2) shBulletLines.push(shLine2);
 
-  // Gạch đầu dòng 3: troponin T - CKMB - CK - proBNP
-  const shLine3 = buildLabeledLine([
-    ["troponin T", sh.troponin_t],
-    ["CKMB", sh.ckmb],
-    ["CK", sh.ck],
-    ["proBNP", sh.probnp]
-  ]);
-  fieldCount += shLine3.length;
-  if (shLine3.length > 0) shBullets.push(shLine3.join(" - "));
+  // Dòng 3: Glucose - Na - K - Cl - Ca
+  const shLineElectrolytes = buildLabeledLineSegments(
+    [
+      ["glucose", "Glucose", sh.glucose],
+      ["na", "Na", sh.na],
+      ["k", "K", sh.k],
+      ["cl", "Cl", sh.cl],
+      ["ca", "Ca", sh.ca]
+    ],
+    stats
+  );
+  if (shLineElectrolytes) shBulletLines.push(shLineElectrolytes);
 
-  // Gạch đầu dòng 4: CRP - PCT - Lactate
-  const shLine4 = buildLabeledLine([
-    ["CRP", sh.crp],
-    ["PCT", sh.pct],
-    ["Lactate", sh.lactate]
-  ]);
-  fieldCount += shLine4.length;
-  if (shLine4.length > 0) shBullets.push(shLine4.join(" - "));
+  // Dòng 4: troponin T - CKMB - CK - proBNP
+  const shLine3 = buildLabeledLineSegments(
+    [
+      ["troponin_t", "troponin T", sh.troponin_t],
+      ["ckmb", "CKMB", sh.ckmb],
+      ["ck", "CK", sh.ck],
+      ["probnp", "proBNP", sh.probnp]
+    ],
+    stats
+  );
+  if (shLine3) shBulletLines.push(shLine3);
 
-  // Gạch đầu dòng 5: Khí máu: a / b / c / d (BE: ... Kali: ...) => Kết luận: ...
-  const khiMauLine = formatBloodGasLine(sh.khi_mau);
-  if (khiMauLine) {
-    shBullets.push(khiMauLine);
-    fieldCount++;
-  }
+  // Dòng 5: CRP - PCT - Lactate
+  const shLine4 = buildLabeledLineSegments(
+    [
+      ["crp", "CRP", sh.crp],
+      ["pct", "PCT", sh.pct],
+      ["lactate", "Lactate", sh.lactate]
+    ],
+    stats
+  );
+  if (shLine4) shBulletLines.push(shLine4);
 
-  if (shBullets.length > 0) {
+  // Dòng 6: Khí máu
+  const khiMauLine = buildBloodGasLineSegments(sh.khi_mau, stats);
+  if (khiMauLine) shBulletLines.push(khiMauLine);
+
+  if (shBulletLines.length > 0) {
     sections.push({
       fixedIndex: 2,
       title: "Sinh hoá",
-      bullets: shBullets
+      bullets: shBulletLines
     });
   }
 
   // ================= MỤC 3: CHẨN ĐOÁN HÌNH ẢNH =================
-  const cdhaBullets = [];
-  const ultrasoundPairs = [
-    ["Siêu âm bụng", cdha.sieu_am_bung],
-    ["Siêu âm tim", cdha.sieu_am_tim],
-    ["Siêu âm khác", cdha.sieu_am_khac]
-  ];
-
-  for (const [label, rawVal] of ultrasoundPairs) {
-    const v = cleanVal(rawVal, label);
-    if (v) {
-      cdhaBullets.push(`${label}: ${v}`);
-      fieldCount++;
-    }
-  }
-
+  // Tách mỗi cái 1 dòng và tô đậm mỗi đề mục: Xquang -> Siêu âm bụng -> Siêu âm tim -> Siêu âm khác -> CT -> MRI
+  const cdhaItems = [];
   const imagingList = Array.isArray(cdha.xquang_ct_mri) ? cdha.xquang_ct_mri : [];
+
   for (const item of imagingList) {
     if (!item || typeof item !== "object") continue;
     const label = normalizeImagingTitle(item.loai_va_vung);
-    const v = cleanVal(item.ket_qua, label);
-    if (v) {
-      cdhaBullets.push(`${label}: ${v}`);
-      fieldCount++;
+    const val = cleanVal(item.ket_qua, label);
+    if (val) {
+      stats.fieldCount++;
+      cdhaItems.push({
+        order: classifyImagingCategory(label),
+        segments: [segImagingLabel(`${label}:`), segPlain(` ${val}`)]
+      });
     }
   }
 
-  if (cdhaBullets.length > 0) {
+  const ultrasoundEntries = [
+    [2, "Siêu âm bụng", cdha.sieu_am_bung],
+    [3, "Siêu âm tim", cdha.sieu_am_tim],
+    [4, "Siêu âm khác", cdha.sieu_am_khac]
+  ];
+  for (const [order, label, rawVal] of ultrasoundEntries) {
+    const val = cleanVal(rawVal, label);
+    if (val) {
+      stats.fieldCount++;
+      cdhaItems.push({
+        order,
+        segments: [segImagingLabel(`${label}:`), segPlain(` ${val}`)]
+      });
+    }
+  }
+
+  cdhaItems.sort((a, b) => a.order - b.order);
+
+  if (cdhaItems.length > 0) {
     sections.push({
       fixedIndex: 3,
       title: "Chẩn đoán hình ảnh",
-      bullets: cdhaBullets
+      bullets: cdhaItems.map((i) => i.segments)
     });
   }
 
-  // Build plain text
-  const textBlocks = sections.map((sec, idx) => {
-    let heading = `${sec.title}:`;
-    if (headingStyle === "muc") {
-      heading = `Mục ${sec.fixedIndex}: ${sec.title}:`;
-    } else if (headingStyle === "numbered") {
-      heading = `${idx + 1}. ${sec.title}:`;
+  // ================= MỤC 4: VI SINH (TÁCH MỖI PHẦN MỖI DÒNG) =================
+  const vsBulletLines = [];
+
+  const ns1 = resolveLabItem(vs.ns1, "ns1", "NS1");
+  if (ns1) {
+    stats.fieldCount++;
+    if (ns1.abnormal) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, ns1.text);
     }
-    const lines = sec.bullets.map((b) => `${bulletPrefix}${b}`);
-    return [heading, ...lines].join("\n");
+    vsBulletLines.push(makeAbnormalValueSegments(ns1.text, ns1.abnormal, "NS1: "));
+  }
+
+  const igm = resolveLabItem(vs.igm_dengue, "igm_dengue", "IgM");
+  const igg = resolveLabItem(vs.igg_dengue, "igg_dengue", "IgG");
+  if (igm && igg) {
+    stats.fieldCount++;
+    if (igm.abnormal || igg.abnormal) stats.abnormalCount++;
+    if (igm.abnormal) recordAbnormalValue(stats, igm.text);
+    if (igg.abnormal) recordAbnormalValue(stats, igg.text);
+    if (!igm.abnormal && !igg.abnormal && igm.text.toLowerCase() === igg.text.toLowerCase()) {
+      vsBulletLines.push([segPlain(`IgM/IgG Dengue: ${igm.text}`)]);
+    } else if (igm.abnormal && igg.abnormal) {
+      vsBulletLines.push([segAbnormal(`IgM/IgG Dengue: IgM ${igm.text} / IgG ${igg.text}`, true)]);
+    } else {
+      vsBulletLines.push([
+        segPlain("IgM/IgG Dengue: "),
+        ...makeAbnormalValueSegments(igm.text, igm.abnormal, "IgM "),
+        segPlain(" / "),
+        ...makeAbnormalValueSegments(igg.text, igg.abnormal, "IgG ")
+      ]);
+    }
+  } else if (igm) {
+    stats.fieldCount++;
+    if (igm.abnormal) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, igm.text);
+    }
+    vsBulletLines.push(makeAbnormalValueSegments(igm.text, igm.abnormal, "IgM Dengue: "));
+  } else if (igg) {
+    stats.fieldCount++;
+    if (igg.abnormal) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, igg.text);
+    }
+    vsBulletLines.push(makeAbnormalValueSegments(igg.text, igg.abnormal, "IgG Dengue: "));
+  }
+
+  const fluA = resolveLabItem(vs.influenza_a, "influenza_a", "Influenza A");
+  const fluB = resolveLabItem(vs.influenza_b, "influenza_b", "Influenza B");
+  if (fluA && fluB) {
+    stats.fieldCount++;
+    if (fluA.abnormal || fluB.abnormal) stats.abnormalCount++;
+    if (fluA.abnormal) recordAbnormalValue(stats, fluA.text);
+    if (fluB.abnormal) recordAbnormalValue(stats, fluB.text);
+    if (!fluA.abnormal && !fluB.abnormal && fluA.text.toLowerCase() === fluB.text.toLowerCase()) {
+      vsBulletLines.push([segPlain(`Influenza A/B: ${fluA.text}`)]);
+    } else if (fluA.abnormal && fluB.abnormal) {
+      vsBulletLines.push([segAbnormal(`Influenza A/B: A ${fluA.text} / B ${fluB.text}`, true)]);
+    } else {
+      vsBulletLines.push([
+        segPlain("Influenza A/B: "),
+        ...makeAbnormalValueSegments(fluA.text, fluA.abnormal, "A "),
+        segPlain(" / "),
+        ...makeAbnormalValueSegments(fluB.text, fluB.abnormal, "B ")
+      ]);
+    }
+  } else if (fluA) {
+    stats.fieldCount++;
+    if (fluA.abnormal) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, fluA.text);
+    }
+    vsBulletLines.push(makeAbnormalValueSegments(fluA.text, fluA.abnormal, "Influenza A: "));
+  } else if (fluB) {
+    stats.fieldCount++;
+    if (fluB.abnormal) {
+      stats.abnormalCount++;
+      recordAbnormalValue(stats, fluB.text);
+    }
+    vsBulletLines.push(makeAbnormalValueSegments(fluB.text, fluB.abnormal, "Influenza B: "));
+  }
+
+  if (vsBulletLines.length > 0) {
+    sections.push({
+      fixedIndex: 4,
+      title: "Vi sinh",
+      bullets: vsBulletLines
+    });
+  }
+
+  // ================= MỤC 5: TỔNG PHÂN TÍCH NƯỚC TIỂU (TPTNT) =================
+  const tptntLine = buildLabeledLineSegments(
+    [
+      ["tptnt_glucose", "Glucose", nt.glucose],
+      ["tptnt_ceton", "Ceton", nt.ceton],
+      ["tptnt_bach_cau", "Bạch cầu", nt.bach_cau],
+      ["tptnt_nitrit", "Nitrit", nt.nitrit],
+      ["tptnt_hong_cau", "Hồng cầu", nt.hong_cau],
+      ["tptnt_protein", "Protein", nt.protein]
+    ],
+    stats
+  );
+  if (tptntLine) {
+    sections.push({
+      fixedIndex: 5,
+      title: "TPTNT",
+      bullets: [tptntLine]
+    });
+  }
+
+  // ================= RENDER OUTPUTS (RICH HTML / MARKDOWN / PLAIN) =================
+  const plainBlocks = [];
+  const markdownBlocks = [];
+  const richHtmlBlocks = [];
+
+  sections.forEach((sec, idx) => {
+    let headingText = `${sec.title}:`;
+    if (headingStyle === "muc") {
+      headingText = `Mục ${sec.fixedIndex}: ${sec.title}:`;
+    } else if (headingStyle === "numbered") {
+      headingText = `${idx + 1}. ${sec.title}:`;
+    }
+
+    sec.displayHeading = headingText;
+
+    const plainLines = sec.bullets.map((segs) => `${bulletPrefix}${segmentsToPlain(segs)}`);
+    const mdLines = sec.bullets.map((segs) => `${bulletPrefix}${segmentsToMarkdown(segs)}`);
+    const htmlLines = sec.bullets.map(
+      (segs) => `<div>${escapeHtml(bulletPrefix)}${segmentsToHtml(segs)}</div>`
+    );
+
+    plainBlocks.push([headingText, ...plainLines].join("\n"));
+    markdownBlocks.push([`**${headingText}**`, ...mdLines].join("\n"));
+    richHtmlBlocks.push(
+      `<div>${segmentsToHtml([segHeading(headingText)])}</div>${htmlLines.join("")}`
+    );
   });
 
   return {
-    text: textBlocks.join("\n\n"),
+    plainText: plainBlocks.join("\n\n"),
+    markdownText: markdownBlocks.join("\n\n"),
+    richHtml: richHtmlBlocks.join("<div><br></div>"),
     sections,
-    fieldCount,
-    sectionCount: sections.length
+    fieldCount: stats.fieldCount,
+    abnormalCount: stats.abnormalCount,
+    sectionCount: sections.length,
+    abnormalContext: {
+      values: Array.from(stats.abnormalValues),
+      numbers: stats.abnormalNumbers
+    }
   };
 }
 
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function segmentsToPlain(segs) {
+  return segs.map((s) => s.text).join("");
+}
+
+function segmentsToMarkdown(segs) {
+  const merged = [];
+  for (const s of segs) {
+    if (!s.text) continue;
+    const isBold = s.kind !== "plain";
+    const prev = merged[merged.length - 1];
+    if (prev && prev.isBold === isBold) {
+      prev.text += s.text;
+    } else {
+      merged.push({ isBold, text: s.text });
+    }
+  }
+  return merged
+    .map((m) => {
+      if (!m.isBold) return m.text;
+      const lead = m.text.match(/^\s*/)[0];
+      const trail = m.text.match(/\s*$/)[0];
+      const core = m.text.trim();
+      return core ? `${lead}**${core}**${trail}` : m.text;
+    })
+    .join("");
+}
+
+function segmentsToHtml(segs) {
+  return segs
+    .map((s) => {
+      const safe = escapeHtml(s.text);
+      if (s.kind === "heading") return `<strong class="emr-section-heading">${safe}</strong>`;
+      if (s.kind === "imagingLabel") return `<strong class="emr-imaging-label">${safe}</strong>`;
+      if (s.kind === "abnormal") return `<strong class="emr-abnormal">${safe}</strong>`;
+      return safe;
+    })
+    .join("");
+}
+
 function applyFormattedOutput() {
-  if (!state.lastExtractedJson) return { text: "", sections: [], fieldCount: 0, sectionCount: 0 };
+  if (!state.lastExtractedJson) {
+    return {
+      plainText: "",
+      markdownText: "",
+      richHtml: "",
+      sections: [],
+      fieldCount: 0,
+      abnormalCount: 0,
+      sectionCount: 0
+    };
+  }
 
   const formatted = formatClinicalData(state.lastExtractedJson, {
     headingStyle: els.headingStyleSelect.value,
     bulletPrefix: els.bulletStyleSelect.value
   });
+  state.lastFormatted = formatted;
 
-  els.outputTextarea.value = formatted.text;
-  const hasText = formatted.text.trim().length > 0;
-  els.copyBtn.disabled = !hasText;
-  els.downloadTxtBtn.disabled = !hasText;
+  const mode = els.outputModeSelect.value;
+  els.outputRichEditor.innerHTML = formatted.richHtml || "";
+  els.outputTextarea.value = mode === "markdown" ? formatted.markdownText : formatted.plainText;
 
-  renderVisualPreview(formatted.sections);
+  updateActionButtonsEnabled();
+  renderClinicalAnalysis(state.lastExtractedJson?.phan_tich, formatted.abnormalContext);
   return formatted;
 }
 
-function renderVisualPreview(sections) {
-  if (!sections.length) {
-    els.visualPreviewContainer.hidden = true;
-    els.visualPreviewContent.innerHTML = "";
+const ANALYSIS_BASE_GROUPS = [
+  ["khi_mau", "Khí máu"],
+  ["nhiem_trung", "Nhiễm trùng"],
+  ["thieu_mau", "Thiếu máu"],
+  ["dong_mau", "Đông máu"]
+];
+
+const ANALYSIS_ORGAN_FIELDS = [
+  ["ton_thuong_gan", "Tổn thương gan"],
+  ["ton_thuong_than", "Tổn thương thận"],
+  ["ton_thuong_tim", "Tổn thương tim"]
+];
+
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Tô đậm màu đen TÊN XÉT NGHIỆM + phần SỐ bất thường (không tô đậm đơn vị) bên trong chuỗi nhận định Phân tích kết quả.
+ */
+function buildAnalysisTextSegments(rawText, abnormalContext = null, forceElectrolyteBold = false) {
+  const cleanedText = String(rawText || "").replace(/\*\*/g, "");
+  if (!cleanedText) return [];
+
+  const values = Array.isArray(abnormalContext?.values)
+    ? [...abnormalContext.values].filter(Boolean).sort((a, b) => b.length - a.length)
+    : [];
+  const numbersSet = abnormalContext?.numbers instanceof Set
+    ? abnormalContext.numbers
+    : new Set(Array.isArray(abnormalContext?.numbers) ? abnormalContext.numbers : []);
+
+  const patterns = [];
+  // Ưu tiên khớp cặp "Tên chỉ số + số bất thường" để in đậm cả tên xét nghiệm lẫn số (không in đậm đơn vị)
+  const labNamesPattern =
+    "(?:WBC|NEU|Lympho|Hb|Hct|PLT|TQ|TCK|INR|Fibrinogen|AST|ALT|Bilirubin\\s*(?:TP|TT)?|Albumin|Protein|NH3|Ure|Creatinin|Glucose|Na|K|Cl|Ca|troponin\\s*T|CKMB|CK|proBNP|CRP|PCT|Lactate|pH|PaCO2|PaO2|HCO3-?|BE|Kali|Bạch cầu(?:\\s*niệu)?|Hồng cầu(?:\\s*niệu)?|Ceton|NS1|IgM|IgG|Influenza\\s*(?:A|B)?)";
+  patterns.push(`\\b${labNamesPattern}\\s*[:=]?\\s*(?:([+-]?\\d+(?:[.,]\\d+)?)|(Dương tính|Positive|Reactive|\\(\\+\\)))`);
+
+  if (values.length > 0) {
+    patterns.push(`(?:${values.map(escapeRegExp).join("|")})`);
+  }
+
+  if (forceElectrolyteBold) {
+    patterns.push(`\\b([+-]?\\d+(?:[.,]\\d+)?)\\b`);
+  }
+
+  const combinedRegex = new RegExp(patterns.join("|"), "gi");
+  const segments = [];
+  let lastIndex = 0;
+
+  let m;
+  while ((m = combinedRegex.exec(cleanedText)) !== null) {
+    const matchStr = m[0];
+    const start = m.index;
+    if (start > lastIndex) {
+      segments.push(segPlain(cleanedText.slice(lastIndex, start)));
+    }
+
+    if (m[1]) {
+      // Khớp "TênChỉSố <số>" -> in đậm cả tên xét nghiệm + số, không in đậm đơn vị
+      const numToken = m[1];
+      const numStartInMatch = matchStr.lastIndexOf(numToken);
+      const prefix = matchStr.slice(0, numStartInMatch);
+      const isAbnormalNum = forceElectrolyteBold || numbersSet.has(numToken);
+      segments.push(...makeAbnormalValueSegments(numToken, isAbnormalNum, prefix));
+    } else if (m[2]) {
+      // Khớp "NS1 Dương tính" / "IgM Dương tính"
+      segments.push(segAbnormal(matchStr, true));
+    } else if (m[3]) {
+      // Khớp số bất thường trong dòng rối loạn điện giải
+      segments.push(...makeAbnormalValueSegments(m[3], true));
+    } else {
+      // Khớp chính xác một giá trị bất thường đầy đủ trong values
+      segments.push(...makeAbnormalValueSegments(matchStr, true));
+    }
+
+    lastIndex = start + matchStr.length;
+  }
+
+  if (lastIndex < cleanedText.length) {
+    segments.push(segPlain(cleanedText.slice(lastIndex)));
+  }
+
+  return segments.length > 0 ? segments : [segPlain(cleanedText)];
+}
+
+/**
+ * Gom nhóm Phân tích kết quả: mỗi mục có tiêu đề và các gạch đầu dòng bên dưới.
+ * - Khí máu, Nhiễm trùng, Thiếu máu, Đông máu: mỗi mục có 1 gạch đầu dòng
+ * - Tổn thương cơ quan: gom thành 1 mục, dưới mục là từng gạch đầu dòng cho gan / thận / tim
+ * - Rối loạn điện giải: gom chung thành 1 mục, dưới mục là từng gạch đầu dòng cho mỗi rối loạn
+ */
+function formatClinicalAnalysis(phanTich, abnormalContext = null) {
+  if (!phanTich || typeof phanTich !== "object") return [];
+  const groups = [];
+
+  for (const [key, title] of ANALYSIS_BASE_GROUPS) {
+    const val = cleanVal(phanTich[key], title);
+    if (val) {
+      groups.push({
+        key,
+        title,
+        bullets: [
+          {
+            labelPrefix: "",
+            text: val,
+            segments: buildAnalysisTextSegments(val, abnormalContext, false)
+          }
+        ]
+      });
+    }
+  }
+
+  // Gom nhóm Tổn thương cơ quan thành 1 mục
+  const organBullets = [];
+  for (const [key, organLabel] of ANALYSIS_ORGAN_FIELDS) {
+    const rawVal = cleanVal(phanTich[key], organLabel);
+    if (rawVal) {
+      const cleanedBody = rawVal.replace(new RegExp(`^${escapeRegExp(organLabel)}\\s*[:—-]?\\s*`, "i"), "").trim();
+      const bodyText = cleanedBody || rawVal;
+      organBullets.push({
+        labelPrefix: `${organLabel}: `,
+        text: `${organLabel}: ${bodyText}`,
+        segments: [
+          { text: `${organLabel}: `, kind: "subLabel" },
+          ...buildAnalysisTextSegments(bodyText, abnormalContext, false)
+        ]
+      });
+    }
+  }
+  if (organBullets.length === 0) {
+    const legacyOrgan = cleanVal(phanTich.ton_thuong_co_quan, "Tổn thương cơ quan");
+    if (legacyOrgan) {
+      organBullets.push({
+        labelPrefix: "",
+        text: legacyOrgan,
+        segments: buildAnalysisTextSegments(legacyOrgan, abnormalContext, false)
+      });
+    }
+  }
+  if (organBullets.length > 0) {
+    groups.push({
+      key: "ton_thuong_co_quan",
+      title: "Tổn thương cơ quan",
+      bullets: organBullets
+    });
+  }
+
+  // Gom nhóm Rối loạn điện giải thành 1 mục
+  const elecBullets = [];
+  const elecList = Array.isArray(phanTich.roi_loan_dien_giai) ? phanTich.roi_loan_dien_giai : [];
+  if (elecList.length > 0) {
+    elecList.forEach((rawLine) => {
+      const val = cleanVal(rawLine, "Rối loạn điện giải");
+      if (!val) return;
+      const isNormal = /bình thường/i.test(val);
+      elecBullets.push({
+        labelPrefix: "",
+        text: val,
+        segments: buildAnalysisTextSegments(val, abnormalContext, !isNormal)
+      });
+    });
+  } else {
+    const legacyElec = cleanVal(phanTich.dien_giai, "Điện giải");
+    if (legacyElec) {
+      const isNormal = /bình thường/i.test(legacyElec);
+      elecBullets.push({
+        labelPrefix: "",
+        text: legacyElec,
+        segments: buildAnalysisTextSegments(legacyElec, abnormalContext, !isNormal)
+      });
+    }
+  }
+
+  if (elecBullets.length > 0) {
+    const allNormal = elecBullets.every((b) => /bình thường/i.test(b.text));
+    groups.push({
+      key: "roi_loan_dien_giai",
+      title: allNormal ? "Điện giải" : "Rối loạn điện giải",
+      bullets: elecBullets
+    });
+  }
+
+  return groups;
+}
+
+function segmentsToHtmlWithSubLabel(segs) {
+  return segs
+    .map((s) => {
+      const safe = escapeHtml(s.text);
+      if (s.kind === "heading") return `<strong class="emr-section-heading">${safe}</strong>`;
+      if (s.kind === "imagingLabel") return `<strong class="emr-imaging-label">${safe}</strong>`;
+      if (s.kind === "abnormal") return `<strong class="emr-abnormal">${safe}</strong>`;
+      if (s.kind === "subLabel") return `<strong class="analysis-sub-label">${safe}</strong>`;
+      return safe;
+    })
+    .join("");
+}
+
+function renderClinicalAnalysis(phanTich, abnormalContext = null) {
+  const groups = formatClinicalAnalysis(phanTich, abnormalContext);
+  if (!groups.length) {
+    els.analysisContainer.hidden = true;
+    els.analysisContent.innerHTML = "";
     return;
   }
 
-  els.visualPreviewContent.innerHTML = "";
-  sections.forEach((sec) => {
-    const card = document.createElement("div");
-    card.className = "preview-section-card";
+  els.analysisContent.innerHTML = "";
+  groups.forEach((group) => {
+    const groupEl = document.createElement("div");
+    groupEl.className = "analysis-group";
 
-    const title = document.createElement("div");
-    title.className = "preview-section-title";
-    title.textContent = `${sec.title}:`;
+    const titleEl = document.createElement("div");
+    titleEl.className = "analysis-group-title";
+    titleEl.textContent = `${group.title}:`;
 
-    const ul = document.createElement("ul");
-    ul.className = "preview-bullet-list";
-    sec.bullets.forEach((b) => {
-      const li = document.createElement("li");
-      li.textContent = b;
-      ul.appendChild(li);
+    const list = document.createElement("ul");
+    list.className = "analysis-list";
+
+    group.bullets.forEach((b) => {
+      const row = document.createElement("li");
+      row.className = "analysis-item";
+      row.innerHTML = segmentsToHtmlWithSubLabel(b.segments);
+      list.appendChild(row);
     });
 
-    card.append(title, ul);
-    els.visualPreviewContent.appendChild(card);
+    groupEl.append(titleEl, list);
+    els.analysisContent.appendChild(groupEl);
   });
 
-  els.visualPreviewContainer.hidden = false;
+  els.analysisContainer.hidden = false;
+}
+
+async function copyAnalysisOutput() {
+  const abnormalContext = state.lastFormatted?.abnormalContext || null;
+  const groups = formatClinicalAnalysis(state.lastExtractedJson?.phan_tich, abnormalContext);
+  if (!groups.length) return;
+
+  const plain = groups
+    .map((g) => [`${g.title}:`, ...g.bullets.map((b) => `- ${b.text}`)].join("\n"))
+    .join("\n\n");
+
+  const html = `<div style="font-family: Arial, 'Be Vietnam Pro', sans-serif; font-size: 11pt; line-height: 1.5;">${groups
+    .map((g) => {
+      const bulletHtml = g.bullets
+        .map((b) => `<div>- ${segmentsToHtmlWithSubLabel(b.segments).replace(/ class="[^"]*"/g, "")}</div>`)
+        .join("");
+      return `<div><strong>${escapeHtml(g.title)}:</strong></div>${bulletHtml}`;
+    })
+    .join("<div><br></div>")}</div>`;
+
+  try {
+    if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([plain], { type: "text/plain" })
+        })
+      ]);
+    } else {
+      await navigator.clipboard.writeText(plain);
+    }
+    els.copyAnalysisBtnText.textContent = "Đã sao chép!";
+    showToast("Đã sao chép phần Phân tích kết quả.");
+    setTimeout(() => {
+      els.copyAnalysisBtnText.textContent = "Sao chép phân tích";
+    }, 1800);
+  } catch {
+    showToast("Không thể sao chép tự động, vui lòng bôi đen để sao chép.");
+  }
 }
 
 // Generate 2 realistic synthetic medical lab & ultrasound images on HTML5 Canvas for easy testing
 async function generateSampleMedicalImages() {
   const sheet1 = createCanvasSheet("PHIẾU KẾT QUẢ XÉT NGHIỆM HUYẾT HỌC & ĐÔNG MÁU", [
     ["Tên xét nghiệm", "Kết quả", "Đơn vị", "Khoảng tham chiếu"],
-    ["WBC (Bạch cầu)", "14.2", "G/L", "4.0 - 10.0"],
-    ["NEU#", "11.1", "G/L", "2.0 - 6.9"],
+    ["WBC (Bạch cầu)", "14.2 (H)", "G/L", "4.0 - 10.0"],
+    ["NEU#", "11.1 (H)", "G/L", "2.0 - 6.9"],
     ["NEU%", "78.2", "%", "37 - 80"],
     ["LYM#", "1.9", "G/L", "0.6 - 3.4"],
     ["LYM%", "13.4", "%", "10 - 50"],
     ["HGB (Hb)", "128", "g/L", "120 - 160"],
     ["HCT (Hct)", "38.5", "%", "36 - 48"],
-    ["PLT (Tiểu cầu)", "235", "G/L", "150 - 450"],
+    ["PLT (Tiểu cầu)", "95 (L)", "G/L", "150 - 450"],
     ["PT (TQ)", "13.1", "giây", "11.0 - 14.5"],
     ["INR", "1.08", "", "0.85 - 1.20"],
     ["aPTT (TCK)", "32.0", "giây", "26.0 - 38.0"],
     ["Fibrinogen", "3.8", "g/L", "2.0 - 4.0"]
   ]);
 
-  const sheet2 = createCanvasSheet("PHIẾU SINH HOÁ, KHÍ MÁU & CHẨN ĐOÁN HÌNH ẢNH", [
+  const sheet2 = createCanvasSheet("PHIẾU SINH HOÁ, KHÍ MÁU, VI SINH & CĐHA", [
     ["Hạng mục", "Kết quả", "Đơn vị", "Tham chiếu"],
-    ["AST (GOT)", "54", "U/L", "< 37"],
-    ["ALT (GPT)", "62", "U/L", "< 40"],
-    ["Bilirubin toàn phần", "19.5", "µmol/L", "< 21.0"],
-    ["Albumin", "36.8", "g/L", "35 - 50"],
-    ["Ure", "7.4", "mmol/L", "2.5 - 7.5"],
-    ["Creatinin", "104", "µmol/L", "62 - 115"],
-    ["CRP", "48.0", "mg/L", "< 5.0"],
-    ["Lactate", "2.4", "mmol/L", "0.5 - 2.2"],
+    ["AST (GOT)", "84 (H)", "U/L", "< 37"],
+    ["ALT (GPT)", "92 (H)", "U/L", "< 40"],
+    ["Glucose", "11.6 (H)", "mmol/L", "3.9 - 6.4"],
+    ["Na+ / K+ / Cl- / Ca", "131 / 3.8 / 96 / 2.21", "mmol/L", "135-145 / 3.5-5.0"],
+    ["Ure / Creatinin", "7.4 / 104", "mmol/L | µmol/L", "2.5-7.5 | 62-115"],
+    ["CRP", "48.0 (H)", "mg/L", "< 5.0"],
     ["Khí máu: pH / PaCO2 / PaO2", "7.31 / 28 / 92", "mmHg", "7.35 - 7.45"],
-    ["Khí máu: HCO3- / BE / K+", "14.2 / -10.8 / 3.8", "mmol/L", "22 - 26"]
-  ], "SIÊU ÂM TIM: Chức năng tâm thu thất trái bảo tồn, EF 60%, PAPs 27 mmHg.\nX-QUANG NGỰC THẲNG: Bóng tim không to, mờ đáy phổi phải.\nCT SỌ NÃO: Chưa ghi nhận xuất huyết hay nhồi máu nhu mô não.");
+    ["Khí máu: HCO3- / BE / K+", "14.2 / -10.8 / 3.8", "mmol/L", "22 - 26"],
+    ["Dengue NS1 Ag", "Dương tính", "", "Âm tính"],
+    ["IgM / IgG Dengue", "IgM Dương tính / IgG Âm tính", "", "Âm tính"],
+    ["Influenza A / B", "Âm tính", "", "Âm tính"]
+  ], "X-QUANG NGỰC THẲNG: Mờ không đồng nhất đáy phổi phải.\nSIÊU ÂM TIM: EF 60%, PAPs 27 mmHg.\nCT SỌ NÃO: Chưa ghi nhận xuất huyết hay nhồi máu nhu mô não.");
 
-  const file1 = await dataUrlToFile(sheet1, "phieu-huyet-hoc-mau.jpg");
-  const file2 = await dataUrlToFile(sheet2, "phieu-sinh-hoa-sieu-am-mau.jpg");
+  const file1 = dataUrlToFile(sheet1, "phieu-huyet-hoc-mau.jpg");
+  const file2 = dataUrlToFile(sheet2, "phieu-sinh-hoa-vi-sinh-cdha-mau.jpg");
   await addFiles([file1, file2]);
   showToast("Đã thêm 2 ảnh phiếu xét nghiệm mẫu để thử nghiệm.");
 }
 
 function createCanvasSheet(title, rows, footerNote = "") {
   const canvas = document.createElement("canvas");
-  canvas.width = 920;
-  canvas.height = footerNote ? 740 : 640;
+  canvas.width = 940;
+  canvas.height = footerNote ? 780 : 660;
   const ctx = canvas.getContext("2d");
 
   ctx.fillStyle = "#ffffff";
@@ -1187,13 +2255,13 @@ function createCanvasSheet(title, rows, footerNote = "") {
 
   ctx.fillStyle = "#0f172a";
   ctx.font = "bold 22px sans-serif";
-  ctx.fillText("BỆNH VIỆN ĐA KHOA — KHOA XÉT NGHIỆM & CĐHA", 40, 58);
+  ctx.fillText("BỆNH VIỆN ĐA KHOA — KHOA XÉT NGHIỆM, VI SINH & CĐHA", 40, 58);
 
   ctx.fillStyle = "#0d9488";
   ctx.font = "bold 19px sans-serif";
   ctx.fillText(title, 40, 92);
 
-  const colX = [40, 340, 500, 660];
+  const colX = [40, 320, 530, 690];
   let y = 136;
 
   rows.forEach((row, idx) => {
@@ -1201,16 +2269,16 @@ function createCanvasSheet(title, rows, footerNote = "") {
       ctx.fillStyle = "#f1f5f9";
       ctx.fillRect(34, y - 24, canvas.width - 68, 34);
       ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 16px sans-serif";
+      ctx.font = "bold 15px sans-serif";
     } else {
       ctx.fillStyle = "#1e293b";
-      ctx.font = "16px sans-serif";
+      ctx.font = "15px sans-serif";
     }
     row.forEach((cell, cIdx) => {
       if (idx > 0 && cIdx === 1) {
-        ctx.font = "bold 16px sans-serif";
+        ctx.font = "bold 15px sans-serif";
       } else if (idx > 0) {
-        ctx.font = "16px sans-serif";
+        ctx.font = "15px sans-serif";
       }
       ctx.fillText(cell, colX[cIdx], y);
     });
@@ -1226,7 +2294,7 @@ function createCanvasSheet(title, rows, footerNote = "") {
   if (footerNote) {
     y += 14;
     ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 16px sans-serif";
+    ctx.font = "bold 15px sans-serif";
     const lines = footerNote.split("\n");
     lines.forEach((line) => {
       ctx.fillText(line, 40, y);
@@ -1248,5 +2316,14 @@ function dataUrlToFile(dataUrl, filename) {
   }
   return new File([bytes], filename, { type: mime });
 }
+
+// Expose pure formatting helpers for automated QA tests when needed
+window.__AI_EMR_API__ = {
+  formatClinicalData,
+  formatClinicalAnalysis,
+  makeAbnormalValueSegments,
+  detectAbnormalByRule,
+  CLINICAL_EXTRACTION_SCHEMA
+};
 
 document.addEventListener("DOMContentLoaded", init);

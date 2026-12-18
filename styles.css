@@ -644,66 +644,130 @@ textarea:focus {
   color: var(--text-secondary);
 }
 
-/* Output Textarea */
-.output-textarea {
+.stat-pill-warn {
+  background: var(--danger-bg);
+  border-color: #fecaca;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+/* Output Textarea & Rich Editor */
+.output-textarea,
+.output-rich-editor {
   width: 100%;
-  min-height: 310px;
+  min-height: 330px;
   padding: 14px 16px;
   font-family: "Be Vietnam Pro", sans-serif;
   font-size: 0.92rem;
-  line-height: 1.68;
+  line-height: 1.72;
   color: var(--text);
   background: #fcfdfe;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
+}
+
+.output-textarea {
   resize: vertical;
 }
 
-/* Visual Structured Preview */
-.visual-preview {
+.output-rich-editor {
+  overflow-y: auto;
+  max-height: 540px;
+  white-space: pre-wrap;
+  outline: none;
+}
+
+.output-rich-editor:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+}
+
+.output-rich-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  white-space: pre-wrap;
+}
+
+.output-rich-editor .emr-section-heading {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.output-rich-editor .emr-imaging-label {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.output-rich-editor .emr-abnormal,
+.analysis-list .emr-abnormal {
+  font-weight: 700;
+  color: #000000;
+  background: transparent;
+  padding: 0;
+}
+
+/* Clinical Analysis Panel */
+.analysis-panel {
   margin-top: 16px;
-  border: 1px solid var(--border);
+  border: 1px solid #bae6fd;
+  background: #f8fbff;
   border-radius: var(--radius-md);
   overflow: hidden;
 }
 
-.visual-preview-header {
-  background: var(--surface-alt);
-  padding: 8px 14px;
-  font-size: 0.79rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border);
+.analysis-header {
+  background: #eff6ff;
+  padding: 9px 14px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1e3a8a;
+  border-bottom: 1px solid #dbeafe;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.visual-preview-content {
+.btn-xs {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+}
+
+.analysis-content {
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
-.preview-section-card {
-  border-left: 3px solid var(--primary);
-  padding-left: 12px;
-}
-
-.preview-section-title {
+.analysis-group-title {
+  font-size: 0.87rem;
   font-weight: 700;
-  font-size: 0.9rem;
-  color: var(--primary-hover);
-  margin-bottom: 4px;
+  color: #0f172a;
+  margin-bottom: 3px;
 }
 
-.preview-bullet-list {
+.analysis-list {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.analysis-item {
   font-size: 0.86rem;
+  line-height: 1.55;
   color: var(--text);
 }
 
-.preview-bullet-list li {
-  margin-bottom: 3px;
+.analysis-item::marker {
+  color: #0284c7;
+}
+
+.analysis-sub-label {
+  font-weight: 600;
+  color: #0f172a;
 }
 
 /* Lightbox Modal */
