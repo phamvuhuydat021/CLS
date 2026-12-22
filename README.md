@@ -11,7 +11,7 @@
   4. **Vi sinh**: tách từng dòng (`NS1`, `IgM/IgG Dengue`, `Influenza A/B`).
   5. **TPTNT** (Tổng phân tích nước tiểu): Glucose, Ceton, Bạch cầu, Nitrit, Hồng cầu, Protein.
 - **In đậm màu đen chỉ phần số bất thường** (không in đậm đơn vị) ở Huyết học, Sinh hoá, Vi sinh, TPTNT và hỗ trợ sao chép giữ nguyên định dạng in đậm (`text/html`) để dán trực tiếp vào Word / EMR.
-- **Phân tích kết quả** dạng gạch đầu dòng: Khí máu (tách 3 dòng: thiếu oxy/dư CO2, rối loạn nguyên phát, rối loạn bù trừ), Nhiễm trùng (tình trạng nhiễm trùng WBC/CRP/PCT, nhiễm trùng tiểu, viêm phổi, sốt xuất huyết), Thiếu máu, Đông máu, Tổn thương cơ quan (gan / thận / tim), Rối loạn điện giải (gom thành 1 mục với từng rối loạn 1 dòng) kèm trích xuất giá trị bất thường in đậm tên xét nghiệm + số.
+- **Phân tích kết quả** gồm 5 nhóm gọn rõ: Nhiễm trùng (`WBC, Neu, CRP, PCT`), Thiếu máu (`Hb, Hct`), Rối loạn đông máu (`PLT, TQ, TCK, INR, Fibrinogen => kiểu rối loạn`), Tổn thương cơ quan (gan / thận / tim / hô hấp `P/F => mức độ thiếu oxy`), Rối loạn điện giải (Hạ/Tăng Natri, Kali... kèm mức độ nhẹ/trung bình/nặng).
 - **Chế độ Public Web bảo mật** qua Cloudflare Pages (`_worker.js`) với `GEMINI_API_KEY` lưu trong biến môi trường Secret phía máy chủ.
 
 ## Triển khai lên Cloudflare Pages (kết nối GitHub)

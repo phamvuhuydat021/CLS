@@ -153,67 +153,46 @@ const CLINICAL_EXTRACTION_SCHEMA = {
     },
     phan_tich: {
       type: "object",
-      description: "Phân tích lâm sàng và kết luận ngắn gọn theo từng nhóm, trích xuất các kết quả bất thường (kèm giá trị và đơn vị). Trả về null (hoặc [] cho roi_loan_dien_giai) nếu nhóm đó hoàn toàn không có dữ liệu.",
+      description: "Phân tích kết quả ngắn gọn theo đúng 5 nhóm: Nhiễm trùng, Thiếu máu, Rối loạn đông máu, Tổn thương cơ quan (gan/thận/tim/hô hấp), Rối loạn điện giải. Trả về null (hoặc [] cho roi_loan_dien_giai) nếu nhóm nào hoàn toàn không có dữ liệu.",
       properties: {
-        khi_mau_oxy_co2: {
+        nhiem_trung: {
           type: ["string", "null"],
-          description: "Đánh giá thiếu oxy hay dư/giảm CO2 dựa trên PaO2, PaCO2 (ví dụ: 'Không giảm oxy máu (PaO2 92), giảm PaCO2 (PaCO2 28)' hoặc 'Giảm oxy máu (PaO2 54), ứ CO2 (PaCO2 62)'). Trả về null nếu không có phiếu khí máu."
-        },
-        khi_mau_nguyen_phat: {
-          type: ["string", "null"],
-          description: "Rối loạn kiềm toan nguyên phát dựa trên pH, PaCO2, HCO3-, BE (ví dụ: 'Toan chuyển hoá (pH 7.31, HCO3- 14.2, BE -10.8)'). Trả về null nếu không có phiếu khí máu."
-        },
-        khi_mau_bu_tru: {
-          type: ["string", "null"],
-          description: "Đánh giá rối loạn bù trừ hoặc rối loạn phối hợp (ví dụ: 'Bù trừ hô hấp phù hợp theo công thức Winter (PaCO2 28)' hoặc 'Kèm kiềm hô hấp phối hợp'). Trả về null nếu không có phiếu khí máu."
-        },
-        nhiem_trung_chung: {
-          type: ["string", "null"],
-          description: "Đánh giá có nhiễm trùng hay không và nêu rõ WBC, CRP, PCT bao nhiêu nếu có (ví dụ: 'Có dấu hiệu nhiễm trùng (WBC 13.6 G/L, CRP 42.5 mg/L, PCT 0.68 ng/mL)' hoặc 'Chưa ghi nhận nhiễm trùng (WBC 6.8 G/L, CRP 2.1 mg/L)'). Trả về null nếu không có WBC/NEU/CRP/PCT/Lactate."
-        },
-        nhiem_trung_tieu: {
-          type: ["string", "null"],
-          description: "Đánh giá nhiễm trùng tiểu dựa vào TPTNT (Bạch cầu, Nitrit, Hồng cầu niệu) (ví dụ: 'Theo dõi nhiễm trùng tiểu (Bạch cầu 500 Leu/uL, Nitrit Dương tính)' hoặc 'Chưa ghi nhận nhiễm trùng tiểu'). Trả về null nếu không có kết quả TPTNT."
-        },
-        viem_phoi: {
-          type: ["string", "null"],
-          description: "Đánh giá viêm phổi dựa vào Xquang ngực hoặc CT ngực (ví dụ: 'Theo dõi viêm phổi (Xquang ngực: mờ không đồng nhất đáy phổi phải)' hoặc 'Chưa ghi nhận tổn thương viêm phổi trên Xquang/CT ngực'). Trả về null nếu không có Xquang ngực và CT ngực."
-        },
-        sot_xuat_huyet: {
-          type: ["string", "null"],
-          description: "Đánh giá sốt xuất huyết Dengue dựa vào NS1, IgM/IgG Dengue (kèm PLT nếu có) (ví dụ: 'Dương tính sốt xuất huyết Dengue (NS1 Dương tính, IgM Dương tính, PLT 98 G/L)' hoặc 'Âm tính sốt xuất huyết (NS1 Âm tính, IgM/IgG Âm tính)'). Trả về null nếu không có NS1 và IgM/IgG Dengue."
+          description: "Đánh giá có nhiễm trùng hay không và trích giá trị WBC, Neu, CRP, PCT kèm đơn vị nếu có (ví dụ: 'Có dấu hiệu nhiễm trùng (WBC 13.6 G/L, Neu 78.7%, CRP 42.5 mg/L, PCT 0.68 ng/mL)' hoặc 'Chưa ghi nhận nhiễm trùng (WBC 6.8 G/L, Neu 58%, CRP 2.1 mg/L)'). Trả về null nếu không có WBC/Neu/CRP/PCT."
         },
         thieu_mau: {
           type: ["string", "null"],
-          description: "Kết luận thiếu máu, trích Hb/Hct nếu bất thường (ví dụ: 'Thiếu máu nhẹ (Hb 98 g/L, Hct 30.2%)' hoặc 'Chưa ghi nhận thiếu máu'). Trả về null nếu không có Hb và Hct."
+          description: "Đánh giá có thiếu máu hay không, mức độ, nêu rõ Hb và Hct kèm đơn vị (ví dụ: 'Không thiếu máu (Hb 134 g/L, Hct 40.2%)' hoặc 'Thiếu máu mức độ vừa (Hb 88 g/L, Hct 27.4%)'). Trả về null nếu không có Hb và Hct."
         },
-        dong_mau: {
+        roi_loan_dong_mau: {
           type: ["string", "null"],
-          description: "Kết luận đông máu, trích PLT/TQ/TCK/INR/Fibrinogen nếu bất thường (ví dụ: 'Giảm tiểu cầu (PLT 98 G/L), đông máu huyết tương bình thường'). Trả về null nếu không có chỉ số đông máu/PLT nào."
+          description: "Nêu giá trị PLT, TQ, TCK, INR, Fibrinogen kèm đơn vị (chỉ số nào có) và kết luận rối loạn đông máu kiểu gì (ví dụ: '(PLT 98 G/L, TQ 12.6 giây, TCK 31.4 giây, INR 1.04, Fibrinogen 3.6 g/L) => Giảm tiểu cầu đơn thuần, đông máu huyết tương bình thường'). Trả về null nếu không có PLT và các chỉ số đông máu."
         },
         ton_thuong_gan: {
           type: ["string", "null"],
-          description: "Kết luận tổn thương gan, chỉ trích kết quả bất thường nếu có (ví dụ: 'Tổn thương gan (AST 86 U/L, ALT 94 U/L)' hoặc 'Chưa ghi nhận tổn thương gan'). Trả về null nếu không có dữ liệu gan."
+          description: "Đánh giá tổn thương gan, nêu rõ AST, ALT, Bilirubin TP, Bilirubin TT kèm đơn vị nếu có (ví dụ: 'Tăng men gan nhẹ (AST 86 U/L, ALT 94 U/L, Bilirubin TP 17.4 µmol/L, Bilirubin TT 5.1 µmol/L)'). Trả về null nếu không có dữ liệu gan."
         },
         ton_thuong_than: {
           type: ["string", "null"],
-          description: "Kết luận tổn thương thận, chỉ trích kết quả bất thường nếu có (ví dụ: 'Tổn thương thận (Ure 14.2 mmol/L, Creatinin 186 µmol/L)' hoặc 'Chức năng thận bình thường'). Trả về null nếu không có dữ liệu thận."
+          description: "Đánh giá tổn thương thận, nêu rõ Ure, Creatinin kèm đơn vị nếu có (ví dụ: 'Chức năng thận bình thường (Ure 6.9 mmol/L, Creatinin 96 µmol/L)' hoặc 'Tổn thương thận (Ure 14.2 mmol/L, Creatinin 186 µmol/L)'). Trả về null nếu không có Ure và Creatinin."
         },
         ton_thuong_tim: {
           type: ["string", "null"],
-          description: "Kết luận tổn thương tim, chỉ trích kết quả bất thường nếu có (ví dụ: 'Tổn thương tim (troponin T 45 ng/L, proBNP 420 pg/mL)' hoặc 'Chưa ghi nhận tổn thương tim'). Trả về null nếu không có dữ liệu tim."
+          description: "Đánh giá tổn thương tim, nêu rõ troponin T, CKMB, proBNP kèm đơn vị nếu có (ví dụ: 'Tăng dấu ấn suy tim (troponin T 12 ng/L, proBNP 420 pg/mL)'). Trả về null nếu không có dữ liệu tim."
+        },
+        ton_thuong_ho_hap: {
+          type: ["string", "null"],
+          description: "Đánh giá tổn thương hô hấp dựa vào tỷ số P/F (PaO2/FiO2; nếu có FiO2 trên phiếu thì tính P/F = PaO2/FiO2, nếu không ghi FiO2 thì dùng khí phòng FiO2 = 0.21 hoặc nhận định theo PaO2) => phân loại mức độ thiếu oxy (nhẹ/trung bình/nặng/không thiếu oxy; ví dụ: 'P/F 438 => Không giảm oxy máu' hoặc 'P/F 185 => Thiếu oxy máu mức độ trung bình'). Trả về null nếu không có PaO2/khí máu."
         },
         roi_loan_dien_giai: {
           type: "array",
-          description: "Danh sách từng rối loạn điện giải tách mỗi rối loạn 1 dòng riêng (ví dụ: ['Hạ Natri (Na 131 mmol/L)', 'Tăng Kali (K 5.8 mmol/L)', 'Hạ Clo (Cl 96 mmol/L)']). Nếu có XN điện giải và tất cả bình thường thì trả về ['Điện giải đồ bình thường']. Nếu không có XN điện giải thì trả về [].",
+          description: "Danh sách từng rối loạn điện giải kèm mức độ nhẹ/trung bình/nặng (ví dụ: ['Hạ Natri: Na 131 mmol/L — mức độ nhẹ', 'Tăng Kali: K 5.8 mmol/L — mức độ nhẹ']). Nếu tất cả bình thường trả về ['Điện giải đồ bình thường']. Nếu không có XN điện giải thì trả về [].",
           items: { type: "string" }
         }
       },
       required: [
-        "khi_mau_oxy_co2", "khi_mau_nguyen_phat", "khi_mau_bu_tru",
-        "nhiem_trung_chung", "nhiem_trung_tieu", "viem_phoi", "sot_xuat_huyet",
-        "thieu_mau", "dong_mau",
-        "ton_thuong_gan", "ton_thuong_than", "ton_thuong_tim", "roi_loan_dien_giai"
+        "nhiem_trung", "thieu_mau", "roi_loan_dong_mau",
+        "ton_thuong_gan", "ton_thuong_than", "ton_thuong_tim", "ton_thuong_ho_hap",
+        "roi_loan_dien_giai"
       ]
     }
   },
@@ -229,7 +208,7 @@ QUY TẮC BẮT BUỘC:
    - Với từng chỉ số Huyết học, Sinh hoá, Vi sinh: đặt bat_thuong = true nếu giá trị nằm ngoài khoảng tham chiếu in trên phiếu (hoặc được đánh dấu H / High / L / Low / * / mũi tên / in đậm / tô màu đỏ), hoặc kết quả Vi sinh là Dương tính / Positive / Reactive / (+). Ngược lại đặt bat_thuong = false.
 4. LUÔN LUÔN giữ nguyên ĐƠN VỊ gốc hiển thị trên hình ảnh đi kèm ngay sau con số trong gia_tri cho Huyết học và Sinh hoá thường quy (ví dụ: "12.5 G/L", "135 g/L", "39.8%", "12.4 giây", "92 µmol/L", "6.8 mmol/L", "138 mmol/L"). Không tự ý quy đổi đơn vị.
    NGOẠI LỆ DUY NHẤT — PHẦN KHÍ MÁU (khi_mau):
-   - KHÔNG trích đơn vị cho các thông số khí máu (ph, paco2, pao2, hco3, be, kali chỉ ghi con số thuần tuý, ví dụ ph: "7.31", paco2: "28", pao2: "92", hco3: "14.2", be: "-10.8", kali: "3.8"). Phần kết luận khí máu ghi tách thành 3 trường trong phan_tich (khi_mau_oxy_co2, khi_mau_nguyen_phat, khi_mau_bu_tru).
+   - KHÔNG trích đơn vị cho các thông số khí máu (ph, paco2, pao2, hco3, be, kali chỉ ghi con số thuần tuý, ví dụ ph: "7.31", paco2: "28", pao2: "92", hco3: "14.2", be: "-10.8", kali: "3.8"). Nếu có PaO2 và FiO2 (hoặc khí phòng FiO2 0.21), tính P/F và đánh giá mức độ thiếu oxy vào phan_tich.ton_thuong_ho_hap.
 5. KHÔNG lặp lại tên chỉ số bên trong giá trị (ví dụ trường wbc.gia_tri chỉ trả về "12.5 G/L", không trả về "WBC: 12.5 G/L").
 6. Đối chiếu đúng tên viết tắt tương đương trên phiếu xét nghiệm Việt Nam:
    - Huyết học: WBC = Tổng số bạch cầu; NEU# = neu_abs; NEU% = neu_pct; LYM# = lym_abs; LYM% = lym_pct; Hb = HGB; Hct = HCT; PLT = Tiểu cầu; TQ = PT (giây, s); TCK = aPTT / APTT; INR = INR; Fibrinogen = Fib.
@@ -244,22 +223,16 @@ QUY TẮC BẮT BUỘC:
    - Trích NS1 Ag (Dengue NS1), IgM Dengue, IgG Dengue, Influenza A, Influenza B (giữ rõ Dương tính / Âm tính như trên phiếu; nếu phiếu ghi gộp "Influenza A/B: Âm tính" thì điền "Âm tính" cho cả influenza_a và influenza_b).
 9. Tổng phân tích nước tiểu (tptnt):
    - Trích từ phiếu Tổng phân tích nước tiểu (TPTNT / 10 thông số nước tiểu): Glucose (GLU), Ceton (KET / Ketone), Bạch cầu (LEU / Leukocytes), Nitrit (NIT), Hồng cầu (BLD / ERY / Blood), Protein (PRO). Giữ nguyên giá trị + đơn vị/dấu `+` trên phiếu (ví dụ "Âm tính", "Negative", "500 Leu/uL", "2+", "0.3 g/L"). Đặt bat_thuong = true nếu dương tính, có dấu `+`, Trace/Vết, hoặc > 0 / ngoài ngưỡng bình thường.
-10. Phân tích kết quả (phan_tich): dựa trên đúng các số liệu đã trích xuất được từ hình ảnh, đưa ra kết luận lâm sàng ngắn gọn và trích dẫn giá trị các chỉ số bất thường (kèm đơn vị, trừ khí máu không đơn vị):
-   - Khí máu (tách 3 trường; trả về null cả 3 nếu không có phiếu khí máu):
-     + khi_mau_oxy_co2: Đánh giá thiếu oxy hay dư CO2 (PaO2, PaCO2).
-     + khi_mau_nguyen_phat: Rối loạn kiềm toan nguyên phát (pH, PaCO2, HCO3-, BE).
-     + khi_mau_bu_tru: Đánh giá bù trừ / rối loạn phối hợp (công thức Winter nếu toan chuyển hoá...).
-   - Nhiễm trùng (tách 4 trường; trả về null cho trường nào không có XN/CĐHA tương ứng):
-     + nhiem_trung_chung: Có nhiễm trùng hay không, nêu rõ giá trị WBC, CRP, PCT (nếu có). Trả về null nếu không có WBC/NEU/CRP/PCT/Lactate.
-     + nhiem_trung_tieu: Có hay không dấu hiệu nhiễm trùng tiểu (từ TPTNT: Bạch cầu, Nitrit, Hồng cầu niệu). Trả về null nếu không có TPTNT.
-     + viem_phoi: Có hay không viêm phổi (từ Xquang ngực / CT ngực). Trả về null nếu không có Xquang ngực và CT ngực.
-     + sot_xuat_huyet: Có hay không sốt xuất huyết Dengue (từ NS1, IgM/IgG Dengue, PLT nếu có). Trả về null nếu không có NS1 và IgM/IgG Dengue.
-   - thieu_mau: Đánh giá thiếu máu; nếu thiếu máu thì trích Hb/Hct bất thường, nếu bình thường ghi "Chưa ghi nhận thiếu máu". Trả về null nếu không có Hb/Hct.
-   - dong_mau: Đánh giá tiểu cầu và đông máu; trích PLT/TQ/TCK/INR/Fibrinogen bất thường nếu có. Trả về null nếu không có dữ liệu.
-   - ton_thuong_gan: Nhận định tổn thương gan và trích kết quả bất thường (vd "Tăng men gan (AST 86 U/L, ALT 94 U/L)"), hoặc "Chưa ghi nhận tổn thương gan". Trả về null nếu không có dữ liệu gan.
-   - ton_thuong_than: Nhận định tổn thương thận và trích kết quả bất thường (vd "Tăng creatinin (Creatinin 186 µmol/L)"), hoặc "Chức năng thận bình thường". Trả về null nếu không có dữ liệu thận.
-   - ton_thuong_tim: Nhận định tổn thương tim và trích kết quả bất thường (vd "Tăng dấu ấn tim (troponin T 45 ng/L, proBNP 420 pg/mL)"), hoặc "Chưa ghi nhận tổn thương tim". Trả về null nếu không có dữ liệu tim.
-   - roi_loan_dien_giai: Mảng chuỗi, tách MỖI rối loạn điện giải thành 1 phần tử riêng (vd ["Hạ Natri (Na 131 mmol/L)", "Tăng Kali (K 5.8 mmol/L)"]). Nếu tất cả điện giải bình thường trả về ["Điện giải đồ bình thường"]. Nếu không có XN điện giải trả về [].
+10. Phân tích kết quả (phan_tich): dựa trên đúng các số liệu đã trích xuất được từ hình ảnh, đưa ra kết luận ngắn gọn theo đúng 5 nhóm sau:
+   - nhiem_trung: Có nhiễm trùng hay không, nêu giá trị các chỉ số có trong ảnh (WBC ..., Neu ..., CRP ..., PCT ... kèm đơn vị). Trả về null nếu không có WBC/Neu/CRP/PCT.
+   - thieu_mau: Có thiếu máu hay không và mức độ, nêu rõ (Hb ..., Hct ... kèm đơn vị). Trả về null nếu không có Hb và Hct.
+   - roi_loan_dong_mau: Nêu các chỉ số có trong ảnh (PLT ..., TQ ..., TCK ..., INR ..., Fibrinogen ... kèm đơn vị) => kết luận rối loạn đông máu kiểu gì (giảm tiểu cầu, rối loạn đường nội sinh/ngoại sinh/toàn bộ, tăng/giảm fibrinogen, nghi DIC, hoặc đông máu bình thường). Trả về null nếu không có dữ liệu.
+   - Tổn thương cơ quan (4 trường con; trả về null cho cơ quan nào không có xét nghiệm tương ứng):
+     + ton_thuong_gan: Nêu (AST ..., ALT ..., Bilirubin TP ..., Bilirubin TT ... kèm đơn vị) => nhận định tổn thương gan.
+     + ton_thuong_than: Nêu (Ure ..., Creatinin ... kèm đơn vị) => nhận định tổn thương thận.
+     + ton_thuong_tim: Nêu (troponin T ..., CKMB ..., proBNP ... kèm đơn vị) => nhận định tổn thương tim.
+     + ton_thuong_ho_hap: Tính P/F = PaO2 / FiO2 (nếu phiếu không ghi FiO2 nhưng ghi khí phòng thì dùng 0.21; nếu không rõ FiO2 thì nêu PaO2 và ước tính P/F nếu hợp lý) => phân loại mức độ thiếu oxy (P/F > 300: không giảm oxy máu; 200 < P/F <= 300: thiếu oxy mức độ nhẹ; 100 < P/F <= 200: thiếu oxy mức độ trung bình; P/F <= 100: thiếu oxy mức độ nặng).
+   - roi_loan_dien_giai: Mảng chuỗi, tách MỖI rối loạn điện giải thành 1 dòng riêng theo mẫu "Hạ/Tăng Natri: <giá trị> — mức độ nhẹ/trung bình/nặng", "Hạ/Tăng Kali: <giá trị> — mức độ nhẹ/trung bình/nặng" (Natri nhẹ 130-134 hoặc 146-149, trung bình 125-129 hoặc 150-159, nặng <125 hoặc >=160 mmol/L; Kali nhẹ 3.0-3.4 hoặc 5.1-5.9, trung bình 2.5-2.9 hoặc 6.0-6.4, nặng <2.5 hoặc >=6.5 mmol/L). Nếu bình thường trả về ["Điện giải đồ bình thường"]. Nếu không có XN điện giải trả về [].
 11. Nếu bất kỳ chỉ số hoặc mục nào KHÔNG xuất hiện trong các hình ảnh, BẮT BUỘC trả về null (hoặc [] cho xquang_ct_mri, roi_loan_dien_giai). Tuyệt đối không bịa số liệu, không trả về "Không có" hay "N/A".`;
 
 // State
@@ -640,21 +613,16 @@ function bindEvents() {
         protein: { gia_tri: "Âm tính", bat_thuong: false }
       },
       phan_tich: {
-        khi_mau_oxy_co2: "Không giảm oxy máu (PaO2 92), giảm PaCO2 (PaCO2 28).",
-        khi_mau_nguyen_phat: "Toan chuyển hoá (pH 7.31, HCO3- 14.2, BE -10.8).",
-        khi_mau_bu_tru: "Bù trừ hô hấp phù hợp theo công thức Winter (PaCO2 dự kiến ~29 ± 2).",
-        nhiem_trung_chung: "Có dấu hiệu nhiễm trùng / phản ứng viêm (WBC 13.6 G/L, CRP 42.5 mg/L, PCT 0.68 ng/mL, Lactate 2.6 mmol/L).",
-        nhiem_trung_tieu: "Theo dõi nhiễm trùng tiểu (Bạch cầu 500 Leu/uL, Nitrit Dương tính, Hồng cầu 25 Ery/uL).",
-        viem_phoi: "Theo dõi viêm phổi (Xquang ngực: mờ không đồng nhất đáy phổi phải).",
-        sot_xuat_huyet: "Dương tính sốt xuất huyết Dengue (NS1 Dương tính, IgM Dương tính, PLT 98 G/L).",
-        thieu_mau: "Chưa ghi nhận thiếu máu.",
-        dong_mau: "Giảm tiểu cầu (PLT 98 G/L), đông máu huyết tương bình thường.",
-        ton_thuong_gan: "Tổn thương gan — tăng men gan nhẹ (AST 86 U/L, ALT 94 U/L), gan nhiễm mỡ độ I.",
-        ton_thuong_than: "Chức năng thận bình thường.",
-        ton_thuong_tim: "Tăng proBNP 420 pg/mL, troponin T bình thường, siêu âm tim EF bảo tồn.",
+        nhiem_trung: "Có dấu hiệu nhiễm trùng (WBC 13.6 G/L, Neu 78.7%, CRP 42.5 mg/L, PCT 0.68 ng/mL).",
+        thieu_mau: "Không thiếu máu (Hb 134 g/L, Hct 40.2%).",
+        roi_loan_dong_mau: "(PLT 98 G/L, TQ 12.6 giây, TCK 31.4 giây, INR 1.04, Fibrinogen 3.6 g/L) => Giảm tiểu cầu đơn thuần, đông máu huyết tương bình thường.",
+        ton_thuong_gan: "Tổn thương gan nhẹ (AST 86 U/L, ALT 94 U/L, Bilirubin TP 17.4 µmol/L, Bilirubin TT 5.1 µmol/L).",
+        ton_thuong_than: "Chức năng thận bình thường (Ure 6.9 mmol/L, Creatinin 96 µmol/L).",
+        ton_thuong_tim: "Tăng proBNP 420 pg/mL, troponin T bình thường (troponin T 12 ng/L).",
+        ton_thuong_ho_hap: "P/F 245 => Thiếu oxy máu mức độ nhẹ.",
         roi_loan_dien_giai: [
-          "Hạ Natri máu nhẹ (Na 131 mmol/L)",
-          "Hạ Clo máu nhẹ (Cl 96 mmol/L)"
+          "Hạ Natri: Na 131 mmol/L — mức độ nhẹ",
+          "Hạ Clo: Cl 96 mmol/L — mức độ nhẹ"
         ]
       }
     };
@@ -1378,14 +1346,26 @@ function makeAbnormalValueSegments(text, isAbnormal, prefix = "") {
   return [segAbnormal(`${prefix}${trimmed}`, true)];
 }
 
-function recordAbnormalValue(stats, text) {
+function recordAbnormalValue(stats, text, key = "") {
   if (!stats || !text) return;
   const cleaned = String(text).trim();
   if (!cleaned) return;
-  stats.abnormalValues.add(cleaned);
+  // Chỉ lưu vào abnormalValues nếu có đơn vị / ký tự chữ đi kèm (tránh số trần như "96" khớp nhầm với xét nghiệm khác)
+  if (!/^[+-]?\d+(?:[.,]\d+)?$/.test(cleaned)) {
+    stats.abnormalValues.add(cleaned);
+  }
   const numMatch = cleaned.match(/^([+-]?\d+(?:[.,]\d+)?)/);
   if (numMatch) {
     stats.abnormalNumbers.add(numMatch[1]);
+  }
+  if (key) {
+    if (!stats.abnormalByKey[key]) {
+      stats.abnormalByKey[key] = new Set();
+    }
+    stats.abnormalByKey[key].add(cleaned);
+    if (numMatch) {
+      stats.abnormalByKey[key].add(numMatch[1]);
+    }
   }
 }
 
@@ -1427,7 +1407,7 @@ function buildLabeledLineSegments(entries, stats) {
       stats.fieldCount++;
       if (item.abnormal) {
         stats.abnormalCount++;
-        recordAbnormalValue(stats, item.text);
+        recordAbnormalValue(stats, item.text, key);
       }
       groups.push(makeAbnormalValueSegments(item.text, item.abnormal, `${label}: `));
     }
@@ -1456,7 +1436,7 @@ function buildBloodGasLineSegments(km, stats) {
     const ab = val !== "-" && detectAbnormalByRule(key, val);
     if (ab) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, val);
+      recordAbnormalValue(stats, val, key);
     }
     return { val, ab };
   });
@@ -1475,7 +1455,7 @@ function buildBloodGasLineSegments(km, stats) {
       const beAb = detectAbnormalByRule("km_be", be);
       if (beAb) {
         stats.abnormalCount++;
-        recordAbnormalValue(stats, be);
+        recordAbnormalValue(stats, be, "km_be");
       }
       segments.push(...makeAbnormalValueSegments(be, beAb, "BE: "));
     }
@@ -1484,7 +1464,7 @@ function buildBloodGasLineSegments(km, stats) {
       const kaliAb = detectAbnormalByRule("km_kali", kali);
       if (kaliAb) {
         stats.abnormalCount++;
-        recordAbnormalValue(stats, kali);
+        recordAbnormalValue(stats, kali, "km_kali");
       }
       segments.push(...makeAbnormalValueSegments(kali, kaliAb, "Kali: "));
     }
@@ -1521,7 +1501,8 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
     fieldCount: 0,
     abnormalCount: 0,
     abnormalValues: new Set(),
-    abnormalNumbers: new Set()
+    abnormalNumbers: new Set(),
+    abnormalByKey: {}
   };
   const sections = [];
 
@@ -1535,7 +1516,7 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
     stats.fieldCount++;
     if (wbc.abnormal) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, wbc.text);
+      recordAbnormalValue(stats, wbc.text, "wbc");
     }
     hhLine1Groups.push(makeAbnormalValueSegments(wbc.text, wbc.abnormal, "WBC: "));
   }
@@ -1546,8 +1527,8 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
   if (neuAbs && neuPctRaw && neuPctText) {
     stats.fieldCount++;
     if (neuAbs.abnormal || neuPctRaw.abnormal) stats.abnormalCount++;
-    if (neuAbs.abnormal) recordAbnormalValue(stats, neuAbs.text);
-    if (neuPctRaw.abnormal) recordAbnormalValue(stats, neuPctText);
+    if (neuAbs.abnormal) recordAbnormalValue(stats, neuAbs.text, "neu_abs");
+    if (neuPctRaw.abnormal) recordAbnormalValue(stats, neuPctText, "neu_pct");
     if (neuAbs.text.includes("(")) {
       hhLine1Groups.push(makeAbnormalValueSegments(neuAbs.text, neuAbs.abnormal || neuPctRaw.abnormal, "NEU: "));
     } else if (neuAbs.abnormal) {
@@ -1571,14 +1552,14 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
     stats.fieldCount++;
     if (neuAbs.abnormal) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, neuAbs.text);
+      recordAbnormalValue(stats, neuAbs.text, "neu_abs");
     }
     hhLine1Groups.push(makeAbnormalValueSegments(neuAbs.text, neuAbs.abnormal, "NEU: "));
   } else if (neuPctRaw && neuPctText) {
     stats.fieldCount++;
     if (neuPctRaw.abnormal) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, neuPctText);
+      recordAbnormalValue(stats, neuPctText, "neu_pct");
     }
     hhLine1Groups.push(makeAbnormalValueSegments(neuPctText, neuPctRaw.abnormal, "NEU: "));
   }
@@ -1589,8 +1570,8 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
   if (lymAbs && lymPctRaw && lymPctText) {
     stats.fieldCount++;
     if (lymAbs.abnormal || lymPctRaw.abnormal) stats.abnormalCount++;
-    if (lymAbs.abnormal) recordAbnormalValue(stats, lymAbs.text);
-    if (lymPctRaw.abnormal) recordAbnormalValue(stats, lymPctText);
+    if (lymAbs.abnormal) recordAbnormalValue(stats, lymAbs.text, "lym_abs");
+    if (lymPctRaw.abnormal) recordAbnormalValue(stats, lymPctText, "lym_pct");
     if (lymAbs.text.includes("(")) {
       hhLine1Groups.push(makeAbnormalValueSegments(lymAbs.text, lymAbs.abnormal || lymPctRaw.abnormal, "Lympho: "));
     } else if (lymAbs.abnormal) {
@@ -1614,14 +1595,14 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
     stats.fieldCount++;
     if (lymAbs.abnormal) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, lymAbs.text);
+      recordAbnormalValue(stats, lymAbs.text, "lym_abs");
     }
     hhLine1Groups.push(makeAbnormalValueSegments(lymAbs.text, lymAbs.abnormal, "Lympho: "));
   } else if (lymPctRaw && lymPctText) {
     stats.fieldCount++;
     if (lymPctRaw.abnormal) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, lymPctText);
+      recordAbnormalValue(stats, lymPctText, "lym_pct");
     }
     hhLine1Groups.push(makeAbnormalValueSegments(lymPctText, lymPctRaw.abnormal, "Lympho: "));
   }
@@ -1787,7 +1768,7 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
     stats.fieldCount++;
     if (ns1.abnormal) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, ns1.text);
+      recordAbnormalValue(stats, ns1.text, "ns1");
     }
     vsBulletLines.push(makeAbnormalValueSegments(ns1.text, ns1.abnormal, "NS1: "));
   }
@@ -1797,8 +1778,8 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
   if (igm && igg) {
     stats.fieldCount++;
     if (igm.abnormal || igg.abnormal) stats.abnormalCount++;
-    if (igm.abnormal) recordAbnormalValue(stats, igm.text);
-    if (igg.abnormal) recordAbnormalValue(stats, igg.text);
+    if (igm.abnormal) recordAbnormalValue(stats, igm.text, "igm_dengue");
+    if (igg.abnormal) recordAbnormalValue(stats, igg.text, "igg_dengue");
     if (!igm.abnormal && !igg.abnormal && igm.text.toLowerCase() === igg.text.toLowerCase()) {
       vsBulletLines.push([segPlain(`IgM/IgG Dengue: ${igm.text}`)]);
     } else if (igm.abnormal && igg.abnormal) {
@@ -1815,14 +1796,14 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
     stats.fieldCount++;
     if (igm.abnormal) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, igm.text);
+      recordAbnormalValue(stats, igm.text, "igm_dengue");
     }
     vsBulletLines.push(makeAbnormalValueSegments(igm.text, igm.abnormal, "IgM Dengue: "));
   } else if (igg) {
     stats.fieldCount++;
     if (igg.abnormal) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, igg.text);
+      recordAbnormalValue(stats, igg.text, "igg_dengue");
     }
     vsBulletLines.push(makeAbnormalValueSegments(igg.text, igg.abnormal, "IgG Dengue: "));
   }
@@ -1832,8 +1813,8 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
   if (fluA && fluB) {
     stats.fieldCount++;
     if (fluA.abnormal || fluB.abnormal) stats.abnormalCount++;
-    if (fluA.abnormal) recordAbnormalValue(stats, fluA.text);
-    if (fluB.abnormal) recordAbnormalValue(stats, fluB.text);
+    if (fluA.abnormal) recordAbnormalValue(stats, fluA.text, "influenza_a");
+    if (fluB.abnormal) recordAbnormalValue(stats, fluB.text, "influenza_b");
     if (!fluA.abnormal && !fluB.abnormal && fluA.text.toLowerCase() === fluB.text.toLowerCase()) {
       vsBulletLines.push([segPlain(`Influenza A/B: ${fluA.text}`)]);
     } else if (fluA.abnormal && fluB.abnormal) {
@@ -1850,14 +1831,14 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
     stats.fieldCount++;
     if (fluA.abnormal) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, fluA.text);
+      recordAbnormalValue(stats, fluA.text, "influenza_a");
     }
     vsBulletLines.push(makeAbnormalValueSegments(fluA.text, fluA.abnormal, "Influenza A: "));
   } else if (fluB) {
     stats.fieldCount++;
     if (fluB.abnormal) {
       stats.abnormalCount++;
-      recordAbnormalValue(stats, fluB.text);
+      recordAbnormalValue(stats, fluB.text, "influenza_b");
     }
     vsBulletLines.push(makeAbnormalValueSegments(fluB.text, fluB.abnormal, "Influenza B: "));
   }
@@ -1928,7 +1909,8 @@ function formatClinicalData(data, { headingStyle = "clean", bulletPrefix = "- " 
     sectionCount: sections.length,
     abnormalContext: {
       values: Array.from(stats.abnormalValues),
-      numbers: stats.abnormalNumbers
+      numbers: stats.abnormalNumbers,
+      byKey: stats.abnormalByKey
     }
   };
 }
@@ -2008,32 +1990,70 @@ function applyFormattedOutput() {
   return formatted;
 }
 
-const ANALYSIS_BLOOD_GAS_FIELDS = [
-  ["khi_mau_oxy_co2", "Thiếu oxy / dư CO2"],
-  ["khi_mau_nguyen_phat", "Rối loạn nguyên phát"],
-  ["khi_mau_bu_tru", "Rối loạn bù trừ"]
-];
-
-const ANALYSIS_INFECTION_FIELDS = [
-  ["nhiem_trung_chung", "Tình trạng nhiễm trùng"],
-  ["nhiem_trung_tieu", "Nhiễm trùng tiểu"],
-  ["viem_phoi", "Viêm phổi"],
-  ["sot_xuat_huyet", "Sốt xuất huyết"]
-];
-
 const ANALYSIS_SINGLE_GROUPS = [
+  ["nhiem_trung", "Nhiễm trùng"],
   ["thieu_mau", "Thiếu máu"],
-  ["dong_mau", "Đông máu"]
+  ["roi_loan_dong_mau", "Rối loạn đông máu"]
 ];
 
 const ANALYSIS_ORGAN_FIELDS = [
   ["ton_thuong_gan", "Tổn thương gan"],
   ["ton_thuong_than", "Tổn thương thận"],
-  ["ton_thuong_tim", "Tổn thương tim"]
+  ["ton_thuong_tim", "Tổn thương tim"],
+  ["ton_thuong_ho_hap", "Tổn thương hô hấp"]
 ];
 
 function escapeRegExp(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function mapPrefixToLabKeys(prefix) {
+  const p = String(prefix || "").toLowerCase().replace(/[:=\s]+/g, " ").trim();
+  if (p === "wbc") return ["wbc"];
+  if (p === "neu") return ["neu_abs", "neu_pct"];
+  if (p === "lympho") return ["lym_abs", "lym_pct"];
+  if (p === "hb") return ["hb"];
+  if (p === "hct") return ["hct"];
+  if (p === "plt") return ["plt"];
+  if (p === "tq") return ["tq"];
+  if (p === "tck") return ["tck"];
+  if (p === "inr") return ["inr"];
+  if (p === "fibrinogen") return ["fibrinogen"];
+  if (p === "ast") return ["ast"];
+  if (p === "alt") return ["alt"];
+  if (p === "bilirubin tp" || p === "bilirubin") return ["bilirubin_tp"];
+  if (p === "bilirubin tt") return ["bilirubin_tt"];
+  if (p === "albumin") return ["albumin"];
+  if (p === "protein") return ["protein", "tptnt_protein"];
+  if (p === "nh3") return ["nh3"];
+  if (p === "ure") return ["ure"];
+  if (p === "creatinin") return ["creatinin"];
+  if (p === "glucose") return ["glucose", "tptnt_glucose"];
+  if (p === "natri" || p === "na") return ["na"];
+  if (p === "kali" || p === "k") return ["k", "km_kali"];
+  if (p === "cl") return ["cl"];
+  if (p === "ca") return ["ca"];
+  if (p === "troponin t") return ["troponin_t"];
+  if (p === "ckmb") return ["ckmb"];
+  if (p === "ck") return ["ck"];
+  if (p === "probnp") return ["probnp"];
+  if (p === "crp") return ["crp"];
+  if (p === "pct") return ["pct"];
+  if (p === "lactate") return ["lactate"];
+  if (p === "ph") return ["km_ph"];
+  if (p === "paco2") return ["km_paco2"];
+  if (p === "pao2") return ["km_pao2"];
+  if (p === "hco3" || p === "hco3-") return ["km_hco3"];
+  if (p === "be") return ["km_be"];
+  if (p.startsWith("bạch cầu")) return ["tptnt_bach_cau"];
+  if (p.startsWith("hồng cầu")) return ["tptnt_hong_cau"];
+  if (p === "ceton") return ["tptnt_ceton"];
+  if (p === "ns1") return ["ns1"];
+  if (p === "igm") return ["igm_dengue"];
+  if (p === "igg") return ["igg_dengue"];
+  if (p === "influenza a") return ["influenza_a"];
+  if (p === "influenza b") return ["influenza_b"];
+  return [];
 }
 
 /**
@@ -2046,6 +2066,7 @@ function buildAnalysisTextSegments(rawText, abnormalContext = null, forceElectro
   const values = Array.isArray(abnormalContext?.values)
     ? [...abnormalContext.values].filter(Boolean).sort((a, b) => b.length - a.length)
     : [];
+  const byKey = abnormalContext?.byKey || null;
   const numbersSet = abnormalContext?.numbers instanceof Set
     ? abnormalContext.numbers
     : new Set(Array.isArray(abnormalContext?.numbers) ? abnormalContext.numbers : []);
@@ -2053,7 +2074,7 @@ function buildAnalysisTextSegments(rawText, abnormalContext = null, forceElectro
   const patterns = [];
   // Ưu tiên khớp cặp "Tên chỉ số + số bất thường" để in đậm cả tên xét nghiệm lẫn số (không in đậm đơn vị)
   const labNamesPattern =
-    "(?:WBC|NEU|Lympho|Hb|Hct|PLT|TQ|TCK|INR|Fibrinogen|AST|ALT|Bilirubin\\s*(?:TP|TT)?|Albumin|Protein|NH3|Ure|Creatinin|Glucose|Na|K|Cl|Ca|troponin\\s*T|CKMB|CK|proBNP|CRP|PCT|Lactate|pH|PaCO2|PaO2|HCO3-?|BE|Kali|Bạch cầu(?:\\s*niệu)?|Hồng cầu(?:\\s*niệu)?|Ceton|NS1|IgM|IgG|Influenza\\s*(?:A|B)?)";
+    "(?:WBC|NEU|Lympho|Hb|Hct|PLT|TQ|TCK|INR|Fibrinogen|AST|ALT|Bilirubin\\s*(?:TP|TT)?|Albumin|Protein|NH3|Ure|Creatinin|Glucose|Natri|Na|Kali|K|Cl|Ca|troponin\\s*T|CKMB|CK|proBNP|CRP|PCT|Lactate|P\\/F|pH|PaCO2|PaO2|HCO3-?|BE|Bạch cầu(?:\\s*niệu)?|Hồng cầu(?:\\s*niệu)?|Ceton|NS1|IgM|IgG|Influenza\\s*(?:A|B)?)";
   patterns.push(`\\b${labNamesPattern}\\s*[:=]?\\s*(?:([+-]?\\d+(?:[.,]\\d+)?)|(Dương tính|Positive|Reactive|\\(\\+\\)))`);
 
   if (values.length > 0) {
@@ -2077,11 +2098,20 @@ function buildAnalysisTextSegments(rawText, abnormalContext = null, forceElectro
     }
 
     if (m[1]) {
-      // Khớp "TênChỉSố <số>" -> in đậm cả tên xét nghiệm + số, không in đậm đơn vị
+      // Khớp "TênChỉSố <số>" -> đối chiếu theo đúng key của tên xét nghiệm để không tô đậm nhầm chỉ số trùng số
       const numToken = m[1];
       const numStartInMatch = matchStr.lastIndexOf(numToken);
       const prefix = matchStr.slice(0, numStartInMatch);
-      const isAbnormalNum = forceElectrolyteBold || numbersSet.has(numToken);
+      const numericVal = parseLeadingNumber(numToken);
+      const isAbnormalPF = /^p\/f\b/i.test(prefix) && numericVal !== null && numericVal <= 300;
+      const mappedKeys = mapPrefixToLabKeys(prefix);
+      let isKeyAbnormal = false;
+      if (byKey && mappedKeys.length > 0) {
+        isKeyAbnormal = mappedKeys.some((k) => byKey[k] && byKey[k].has(numToken));
+      } else if (!byKey) {
+        isKeyAbnormal = numbersSet.has(numToken);
+      }
+      const isAbnormalNum = forceElectrolyteBold || isAbnormalPF || isKeyAbnormal;
       segments.push(...makeAbnormalValueSegments(numToken, isAbnormalNum, prefix));
     } else if (m[2]) {
       // Khớp "NS1 Dương tính" / "IgM Dương tính"
@@ -2125,60 +2155,26 @@ function buildSubLabeledBullets(phanTich, fieldDefs, abnormalContext) {
 }
 
 /**
- * Gom nhóm Phân tích kết quả: mỗi mục có tiêu đề và các gạch đầu dòng bên dưới.
- * - Khí máu: tách thành 3 dòng (Thiếu oxy / dư CO2, Rối loạn nguyên phát, Rối loạn bù trừ)
- * - Nhiễm trùng: tách thành từng dòng (Tình trạng nhiễm trùng WBC/CRP/PCT, Nhiễm trùng tiểu, Viêm phổi, Sốt xuất huyết)
- * - Thiếu máu, Đông máu: mỗi mục có 1 gạch đầu dòng
- * - Tổn thương cơ quan: gom thành 1 mục, dưới mục là từng gạch đầu dòng cho gan / thận / tim
- * - Rối loạn điện giải: gom chung thành 1 mục, dưới mục là từng gạch đầu dòng cho mỗi rối loạn
+ * Gom nhóm Phân tích kết quả theo đúng 5 mục:
+ * 1. Nhiễm trùng (WBC ..., Neu ..., CRP ..., PCT ...)
+ * 2. Thiếu máu (Hb ..., Hct ...)
+ * 3. Rối loạn đông máu (PLT ..., TQ ..., TCK ..., INR ..., Fibrinogen ...) => kiểu rối loạn đông máu
+ * 4. Tổn thương cơ quan: gan, thận, tim, hô hấp (P/F => mức độ thiếu oxy)
+ * 5. Rối loạn điện giải: Hạ/Tăng Natri, Hạ/Tăng Kali ... mức độ nhẹ/trung bình/nặng
  */
 function formatClinicalAnalysis(phanTich, abnormalContext = null) {
   if (!phanTich || typeof phanTich !== "object") return [];
   const groups = [];
 
-  // 1. Khí máu (tách 3 dòng)
-  const kmBullets = buildSubLabeledBullets(phanTich, ANALYSIS_BLOOD_GAS_FIELDS, abnormalContext);
-  if (kmBullets.length === 0) {
-    const legacyKm = cleanVal(phanTich.khi_mau, "Khí máu");
-    if (legacyKm) {
-      kmBullets.push({
-        labelPrefix: "",
-        text: legacyKm,
-        segments: buildAnalysisTextSegments(legacyKm, abnormalContext, false)
-      });
-    }
-  }
-  if (kmBullets.length > 0) {
-    groups.push({
-      key: "khi_mau",
-      title: "Khí máu",
-      bullets: kmBullets
-    });
-  }
-
-  // 2. Nhiễm trùng (tách từng dòng: chung, nhiễm trùng tiểu, viêm phổi, sốt xuất huyết)
-  const infBullets = buildSubLabeledBullets(phanTich, ANALYSIS_INFECTION_FIELDS, abnormalContext);
-  if (infBullets.length === 0) {
-    const legacyInf = cleanVal(phanTich.nhiem_trung, "Nhiễm trùng");
-    if (legacyInf) {
-      infBullets.push({
-        labelPrefix: "",
-        text: legacyInf,
-        segments: buildAnalysisTextSegments(legacyInf, abnormalContext, false)
-      });
-    }
-  }
-  if (infBullets.length > 0) {
-    groups.push({
-      key: "nhiem_trung",
-      title: "Nhiễm trùng",
-      bullets: infBullets
-    });
-  }
-
-  // 3. Thiếu máu & Đông máu
+  // 1. Nhiễm trùng, Thiếu máu, Rối loạn đông máu (hỗ trợ cả key cũ nhiem_trung_chung / dong_mau)
   for (const [key, title] of ANALYSIS_SINGLE_GROUPS) {
-    const val = cleanVal(phanTich[key], title);
+    let val = cleanVal(phanTich[key], title);
+    if (!val && key === "nhiem_trung") {
+      val = cleanVal(phanTich.nhiem_trung_chung, "Tình trạng nhiễm trùng");
+    }
+    if (!val && key === "roi_loan_dong_mau") {
+      val = cleanVal(phanTich.dong_mau, "Đông máu");
+    }
     if (val) {
       groups.push({
         key,
@@ -2194,7 +2190,7 @@ function formatClinicalAnalysis(phanTich, abnormalContext = null) {
     }
   }
 
-  // 4. Gom nhóm Tổn thương cơ quan thành 1 mục
+  // 2. Gom nhóm Tổn thương cơ quan thành 1 mục (gan, thận, tim, hô hấp)
   const organBullets = buildSubLabeledBullets(phanTich, ANALYSIS_ORGAN_FIELDS, abnormalContext);
   if (organBullets.length === 0) {
     const legacyOrgan = cleanVal(phanTich.ton_thuong_co_quan, "Tổn thương cơ quan");
